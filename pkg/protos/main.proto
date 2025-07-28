@@ -1,0 +1,27 @@
+syntax = "proto3";
+package gochat;
+
+option go_package = "github.com/Megakret/GoChat/pkg/protos";
+
+message AccessToken{
+    string token = 1;
+}
+message Tokens{
+    string accessToken = 1;
+    string refreshToken = 2;
+}
+message RefreshToken{
+    string token = 1;
+}
+message LoginInfo{
+    string username = 1;
+    string password = 2;
+}
+message RegisterResponce{
+ //nothing for now
+}
+service Authorization{
+    rpc Register(LoginInfo) returns (RegisterResponce){}
+    rpc Login(LoginInfo) returns (Tokens){}
+    rpc Refresh(RefreshToken) returns (AccessToken){}
+}
