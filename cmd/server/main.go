@@ -10,13 +10,15 @@ import (
 
 	"github.com/Megakret/GoChat/config"
 	"github.com/Megakret/GoChat/internal/app"
+	"github.com/joho/godotenv"
 	"google.golang.org/grpc"
 )
 
 const shutdownTimeout = 10 * time.Second
 
 func main() {
-	cfg := config.LoadConfig()
+	godotenv.Load()
+	cfg := config.GetConfig()
 	lis, err := net.Listen("tcp", cfg.IP+":"+cfg.Port)
 	if err != nil {
 		log.Fatal(err)

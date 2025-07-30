@@ -14,7 +14,7 @@ import (
 
 const pingTimeout = 1 * time.Second
 
-func initDb(cfg *config.Env) *sql.DB {
+func InitDb(cfg *config.Env) *sql.DB {
 	dbPool, err := sql.Open("pgx", cfg.DB_URI)
 	if err != nil {
 		log.Fatal(err)
@@ -34,6 +34,6 @@ type AuthService struct {
 }
 
 func InitServer(server *grpc.Server, cfg *config.Env) {
-	dbPool := initDb(cfg)
+	dbPool := InitDb(cfg)
 	pb.RegisterAuthorizationServer(server, &AuthService{dbPool: dbPool})
 }
