@@ -33,7 +33,7 @@ type GreeterService struct {
 func InitServer(cfg *config.Env) *grpc.Server {
 	dbPool := db.InitDb(cfg)
 	authService := authservice.NewService(authservice.NewPostgresRepo(dbPool), cfg)
-	server := grpc.NewServer(grpc.UnaryInterceptor(createAuthUnaryInterceptor(authService)))
+	server := grpc.NewServer(grpc.UnaryInterceptor(GroupUnaryInterceptors(loggingInterceptor, createAuthUnaryInterceptor(authService))))
 	grpcService := &AuthService{dbPool: dbPool, service: authService}
 	pb.RegisterAuthorizationServer(server, grpcService)
 	pb.RegisterGreeterServer(server, &GreeterService{})

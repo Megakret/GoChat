@@ -15,6 +15,19 @@ import (
 
 type UsernameKey struct{}
 
+func GroupUnaryInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		current := handler
+		for i := len(interceptors) - 1; i >= 0; i-- {
+			inter := interceptors[i]
+			next := current
+			current = func(ctx context.Context, req any) (any, error) {
+				return inter(ctx, req, info, next)
+			}
+		}
+		return current(ctx, req)
+	}
+}
 func createAuthUnaryInterceptor(authService *authservice.Service) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		serviceName := strings.Split(info.FullMethod, "/")[1]
@@ -46,4 +59,14 @@ func createAuthUnaryInterceptor(authService *authservice.Service) grpc.UnaryServ
 		m, err := handler(ctx, req)
 		return m, err
 	}
+}
+func loggingInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	log.Printf("Got request %s", info.FullMethod)
+	resp, err := handler(ctx, req)
+	if err != nil {
+		log.Printf("Request %s returned error: %s", info.FullMethod, err)
+	} else {
+		log.Printf("Request %s finished with no errors", info.FullMethod)
+	}
+	return resp, err
 }
