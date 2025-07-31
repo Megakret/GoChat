@@ -25,3 +25,12 @@ service Authorization{
     rpc Login(LoginInfo) returns (LoginResponce){}
     rpc Refresh(RefreshRequest) returns (RefreshResponce){}
 }
+message HelloRequest{
+
+}
+message HelloResponce{
+    string greeting = 1;
+}
+service Greeter{
+    rpc Hello(HelloRequest) returns (HelloResponce){}
+}

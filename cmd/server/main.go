@@ -11,7 +11,6 @@ import (
 	"github.com/Megakret/GoChat/config"
 	"github.com/Megakret/GoChat/internal/app"
 	"github.com/joho/godotenv"
-	"google.golang.org/grpc"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -23,8 +22,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	server := grpc.NewServer()
-	app.InitServer(server, cfg)
+	server := app.InitServer(cfg)
 	go func() {
 		err := server.Serve(lis)
 		if err != nil {

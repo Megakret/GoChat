@@ -24,10 +24,20 @@ type AuthService struct {
 	pb.UnimplementedAuthorizationServer
 }
 
-func InitServer(server *grpc.Server, cfg *config.Env) {
+const authServiceName = "gochat.Authorization"
+
+type GreeterService struct {
+	pb.UnimplementedGreeterServer
+}
+
+func InitServer(cfg *config.Env) *grpc.Server {
 	dbPool := db.InitDb(cfg)
-	service := authservice.NewService(authservice.NewPostgresRepo(dbPool), cfg)
-	pb.RegisterAuthorizationServer(server, &AuthService{dbPool: dbPool, service: service})
+	authService := authservice.NewService(authservice.NewPostgresRepo(dbPool), cfg)
+	server := grpc.NewServer(grpc.UnaryInterceptor(createAuthUnaryInterceptor(authService)))
+	grpcService := &AuthService{dbPool: dbPool, service: authService}
+	pb.RegisterAuthorizationServer(server, grpcService)
+	pb.RegisterGreeterServer(server, &GreeterService{})
+	return server
 }
 
 var asciiSymbols = regexp.MustCompile("^[\x20-\x7E]+$")
@@ -35,8 +45,6 @@ var asciiSymbols = regexp.MustCompile("^[\x20-\x7E]+$")
 const maxUsernameLen = 30
 const maxPasswordLen = 60
 const minPasswordLen = 5
-
-var ()
 
 func validateRegister(loginInfo *pb.LoginInfo) error {
 	if !asciiSymbols.MatchString(loginInfo.Username) {
@@ -107,4 +115,12 @@ func (service *AuthService) Refresh(ctx context.Context, refreshToken *pb.Refres
 		return nil, status.Error(codes.Internal, "internal server error")
 	}
 	return &pb.RefreshResponce{AccessToken: accessToken}, nil
+}
+
+func (service *GreeterService) Hello(ctx context.Context, in *pb.HelloRequest) (*pb.HelloResponce, error) {
+	username := ctx.Value(UsernameKey{})
+	if username == nil {
+		return nil, status.Error(codes.Unauthenticated, "how...")
+	}
+	return &pb.HelloResponce{Greeting: fmt.Sprintf("Hello, %s!", username)}, nil
 }
