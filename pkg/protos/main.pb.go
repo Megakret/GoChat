@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.6
 // 	protoc        v6.31.1
-// source: pkg/protos/main.proto
+// source: main.proto
 
 package protos
 
@@ -21,146 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type AccessToken struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AccessToken) Reset() {
-	*x = AccessToken{}
-	mi := &file_pkg_protos_main_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AccessToken) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AccessToken) ProtoMessage() {}
-
-func (x *AccessToken) ProtoReflect() protoreflect.Message {
-	mi := &file_pkg_protos_main_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AccessToken.ProtoReflect.Descriptor instead.
-func (*AccessToken) Descriptor() ([]byte, []int) {
-	return file_pkg_protos_main_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *AccessToken) GetToken() string {
-	if x != nil {
-		return x.Token
-	}
-	return ""
-}
-
-type Tokens struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccessToken   string                 `protobuf:"bytes,1,opt,name=accessToken,proto3" json:"accessToken,omitempty"`
-	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refreshToken,proto3" json:"refreshToken,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Tokens) Reset() {
-	*x = Tokens{}
-	mi := &file_pkg_protos_main_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Tokens) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Tokens) ProtoMessage() {}
-
-func (x *Tokens) ProtoReflect() protoreflect.Message {
-	mi := &file_pkg_protos_main_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Tokens.ProtoReflect.Descriptor instead.
-func (*Tokens) Descriptor() ([]byte, []int) {
-	return file_pkg_protos_main_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *Tokens) GetAccessToken() string {
-	if x != nil {
-		return x.AccessToken
-	}
-	return ""
-}
-
-func (x *Tokens) GetRefreshToken() string {
-	if x != nil {
-		return x.RefreshToken
-	}
-	return ""
-}
-
-type RefreshToken struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RefreshToken) Reset() {
-	*x = RefreshToken{}
-	mi := &file_pkg_protos_main_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RefreshToken) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RefreshToken) ProtoMessage() {}
-
-func (x *RefreshToken) ProtoReflect() protoreflect.Message {
-	mi := &file_pkg_protos_main_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RefreshToken.ProtoReflect.Descriptor instead.
-func (*RefreshToken) Descriptor() ([]byte, []int) {
-	return file_pkg_protos_main_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *RefreshToken) GetToken() string {
-	if x != nil {
-		return x.Token
-	}
-	return ""
-}
-
 type LoginInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
@@ -171,7 +31,7 @@ type LoginInfo struct {
 
 func (x *LoginInfo) Reset() {
 	*x = LoginInfo{}
-	mi := &file_pkg_protos_main_proto_msgTypes[3]
+	mi := &file_main_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -183,7 +43,7 @@ func (x *LoginInfo) String() string {
 func (*LoginInfo) ProtoMessage() {}
 
 func (x *LoginInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_pkg_protos_main_proto_msgTypes[3]
+	mi := &file_main_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -196,7 +56,7 @@ func (x *LoginInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginInfo.ProtoReflect.Descriptor instead.
 func (*LoginInfo) Descriptor() ([]byte, []int) {
-	return file_pkg_protos_main_proto_rawDescGZIP(), []int{3}
+	return file_main_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *LoginInfo) GetUsername() string {
@@ -221,7 +81,7 @@ type RegisterResponce struct {
 
 func (x *RegisterResponce) Reset() {
 	*x = RegisterResponce{}
-	mi := &file_pkg_protos_main_proto_msgTypes[4]
+	mi := &file_main_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -233,7 +93,7 @@ func (x *RegisterResponce) String() string {
 func (*RegisterResponce) ProtoMessage() {}
 
 func (x *RegisterResponce) ProtoReflect() protoreflect.Message {
-	mi := &file_pkg_protos_main_proto_msgTypes[4]
+	mi := &file_main_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -246,57 +106,198 @@ func (x *RegisterResponce) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterResponce.ProtoReflect.Descriptor instead.
 func (*RegisterResponce) Descriptor() ([]byte, []int) {
-	return file_pkg_protos_main_proto_rawDescGZIP(), []int{4}
+	return file_main_proto_rawDescGZIP(), []int{1}
 }
 
-var File_pkg_protos_main_proto protoreflect.FileDescriptor
+type LoginResponce struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken   string                 `protobuf:"bytes,1,opt,name=accessToken,proto3" json:"accessToken,omitempty"`
+	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refreshToken,proto3" json:"refreshToken,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
 
-const file_pkg_protos_main_proto_rawDesc = "" +
+func (x *LoginResponce) Reset() {
+	*x = LoginResponce{}
+	mi := &file_main_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginResponce) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginResponce) ProtoMessage() {}
+
+func (x *LoginResponce) ProtoReflect() protoreflect.Message {
+	mi := &file_main_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginResponce.ProtoReflect.Descriptor instead.
+func (*LoginResponce) Descriptor() ([]byte, []int) {
+	return file_main_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *LoginResponce) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+func (x *LoginResponce) GetRefreshToken() string {
+	if x != nil {
+		return x.RefreshToken
+	}
+	return ""
+}
+
+type RefreshRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RefreshToken  string                 `protobuf:"bytes,1,opt,name=refreshToken,proto3" json:"refreshToken,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshRequest) Reset() {
+	*x = RefreshRequest{}
+	mi := &file_main_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshRequest) ProtoMessage() {}
+
+func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_main_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshRequest.ProtoReflect.Descriptor instead.
+func (*RefreshRequest) Descriptor() ([]byte, []int) {
+	return file_main_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *RefreshRequest) GetRefreshToken() string {
+	if x != nil {
+		return x.RefreshToken
+	}
+	return ""
+}
+
+type RefreshResponce struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken   string                 `protobuf:"bytes,1,opt,name=accessToken,proto3" json:"accessToken,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshResponce) Reset() {
+	*x = RefreshResponce{}
+	mi := &file_main_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshResponce) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshResponce) ProtoMessage() {}
+
+func (x *RefreshResponce) ProtoReflect() protoreflect.Message {
+	mi := &file_main_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshResponce.ProtoReflect.Descriptor instead.
+func (*RefreshResponce) Descriptor() ([]byte, []int) {
+	return file_main_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *RefreshResponce) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+var File_main_proto protoreflect.FileDescriptor
+
+const file_main_proto_rawDesc = "" +
 	"\n" +
-	"\x15pkg/protos/main.proto\x12\x06gochat\"#\n" +
-	"\vAccessToken\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"N\n" +
-	"\x06Tokens\x12 \n" +
-	"\vaccessToken\x18\x01 \x01(\tR\vaccessToken\x12\"\n" +
-	"\frefreshToken\x18\x02 \x01(\tR\frefreshToken\"$\n" +
-	"\fRefreshToken\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"C\n" +
+	"\n" +
+	"main.proto\x12\x06gochat\"C\n" +
 	"\tLoginInfo\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\"\x12\n" +
-	"\x10RegisterResponce2\xb0\x01\n" +
+	"\x10RegisterResponce\"U\n" +
+	"\rLoginResponce\x12 \n" +
+	"\vaccessToken\x18\x01 \x01(\tR\vaccessToken\x12\"\n" +
+	"\frefreshToken\x18\x02 \x01(\tR\frefreshToken\"4\n" +
+	"\x0eRefreshRequest\x12\"\n" +
+	"\frefreshToken\x18\x01 \x01(\tR\frefreshToken\"3\n" +
+	"\x0fRefreshResponce\x12 \n" +
+	"\vaccessToken\x18\x01 \x01(\tR\vaccessToken2\xbd\x01\n" +
 	"\rAuthorization\x129\n" +
-	"\bRegister\x12\x11.gochat.LoginInfo\x1a\x18.gochat.RegisterResponce\"\x00\x12,\n" +
-	"\x05Login\x12\x11.gochat.LoginInfo\x1a\x0e.gochat.Tokens\"\x00\x126\n" +
-	"\aRefresh\x12\x14.gochat.RefreshToken\x1a\x13.gochat.AccessToken\"\x00B'Z%github.com/Megakret/GoChat/pkg/protosb\x06proto3"
+	"\bRegister\x12\x11.gochat.LoginInfo\x1a\x18.gochat.RegisterResponce\"\x00\x123\n" +
+	"\x05Login\x12\x11.gochat.LoginInfo\x1a\x15.gochat.LoginResponce\"\x00\x12<\n" +
+	"\aRefresh\x12\x16.gochat.RefreshRequest\x1a\x17.gochat.RefreshResponce\"\x00B'Z%github.com/Megakret/GoChat/pkg/protosb\x06proto3"
 
 var (
-	file_pkg_protos_main_proto_rawDescOnce sync.Once
-	file_pkg_protos_main_proto_rawDescData []byte
+	file_main_proto_rawDescOnce sync.Once
+	file_main_proto_rawDescData []byte
 )
 
-func file_pkg_protos_main_proto_rawDescGZIP() []byte {
-	file_pkg_protos_main_proto_rawDescOnce.Do(func() {
-		file_pkg_protos_main_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_pkg_protos_main_proto_rawDesc), len(file_pkg_protos_main_proto_rawDesc)))
+func file_main_proto_rawDescGZIP() []byte {
+	file_main_proto_rawDescOnce.Do(func() {
+		file_main_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_main_proto_rawDesc), len(file_main_proto_rawDesc)))
 	})
-	return file_pkg_protos_main_proto_rawDescData
+	return file_main_proto_rawDescData
 }
 
-var file_pkg_protos_main_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
-var file_pkg_protos_main_proto_goTypes = []any{
-	(*AccessToken)(nil),      // 0: gochat.AccessToken
-	(*Tokens)(nil),           // 1: gochat.Tokens
-	(*RefreshToken)(nil),     // 2: gochat.RefreshToken
-	(*LoginInfo)(nil),        // 3: gochat.LoginInfo
-	(*RegisterResponce)(nil), // 4: gochat.RegisterResponce
+var file_main_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_main_proto_goTypes = []any{
+	(*LoginInfo)(nil),        // 0: gochat.LoginInfo
+	(*RegisterResponce)(nil), // 1: gochat.RegisterResponce
+	(*LoginResponce)(nil),    // 2: gochat.LoginResponce
+	(*RefreshRequest)(nil),   // 3: gochat.RefreshRequest
+	(*RefreshResponce)(nil),  // 4: gochat.RefreshResponce
 }
-var file_pkg_protos_main_proto_depIdxs = []int32{
-	3, // 0: gochat.Authorization.Register:input_type -> gochat.LoginInfo
-	3, // 1: gochat.Authorization.Login:input_type -> gochat.LoginInfo
-	2, // 2: gochat.Authorization.Refresh:input_type -> gochat.RefreshToken
-	4, // 3: gochat.Authorization.Register:output_type -> gochat.RegisterResponce
-	1, // 4: gochat.Authorization.Login:output_type -> gochat.Tokens
-	0, // 5: gochat.Authorization.Refresh:output_type -> gochat.AccessToken
+var file_main_proto_depIdxs = []int32{
+	0, // 0: gochat.Authorization.Register:input_type -> gochat.LoginInfo
+	0, // 1: gochat.Authorization.Login:input_type -> gochat.LoginInfo
+	3, // 2: gochat.Authorization.Refresh:input_type -> gochat.RefreshRequest
+	1, // 3: gochat.Authorization.Register:output_type -> gochat.RegisterResponce
+	2, // 4: gochat.Authorization.Login:output_type -> gochat.LoginResponce
+	4, // 5: gochat.Authorization.Refresh:output_type -> gochat.RefreshResponce
 	3, // [3:6] is the sub-list for method output_type
 	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
@@ -304,26 +305,26 @@ var file_pkg_protos_main_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_pkg_protos_main_proto_init() }
-func file_pkg_protos_main_proto_init() {
-	if File_pkg_protos_main_proto != nil {
+func init() { file_main_proto_init() }
+func file_main_proto_init() {
+	if File_main_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pkg_protos_main_proto_rawDesc), len(file_pkg_protos_main_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_main_proto_rawDesc), len(file_main_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_pkg_protos_main_proto_goTypes,
-		DependencyIndexes: file_pkg_protos_main_proto_depIdxs,
-		MessageInfos:      file_pkg_protos_main_proto_msgTypes,
+		GoTypes:           file_main_proto_goTypes,
+		DependencyIndexes: file_main_proto_depIdxs,
+		MessageInfos:      file_main_proto_msgTypes,
 	}.Build()
-	File_pkg_protos_main_proto = out.File
-	file_pkg_protos_main_proto_goTypes = nil
-	file_pkg_protos_main_proto_depIdxs = nil
+	File_main_proto = out.File
+	file_main_proto_goTypes = nil
+	file_main_proto_depIdxs = nil
 }

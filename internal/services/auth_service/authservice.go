@@ -22,8 +22,8 @@ type Service struct {
 	refreshExpiration time.Duration
 }
 type Tokens struct {
-	accessToken  string
-	refreshToken string
+	AccessToken  string
+	RefreshToken string
 }
 type CustomClaims struct {
 	TokenType string `json:"token_type"`

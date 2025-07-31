@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.5.1
 // - protoc             v6.31.1
-// source: pkg/protos/main.proto
+// source: main.proto
 
 package protos
 
@@ -29,8 +29,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AuthorizationClient interface {
 	Register(ctx context.Context, in *LoginInfo, opts ...grpc.CallOption) (*RegisterResponce, error)
-	Login(ctx context.Context, in *LoginInfo, opts ...grpc.CallOption) (*Tokens, error)
-	Refresh(ctx context.Context, in *RefreshToken, opts ...grpc.CallOption) (*AccessToken, error)
+	Login(ctx context.Context, in *LoginInfo, opts ...grpc.CallOption) (*LoginResponce, error)
+	Refresh(ctx context.Context, in *RefreshRequest, opts ...grpc.CallOption) (*RefreshResponce, error)
 }
 
 type authorizationClient struct {
@@ -51,9 +51,9 @@ func (c *authorizationClient) Register(ctx context.Context, in *LoginInfo, opts 
 	return out, nil
 }
 
-func (c *authorizationClient) Login(ctx context.Context, in *LoginInfo, opts ...grpc.CallOption) (*Tokens, error) {
+func (c *authorizationClient) Login(ctx context.Context, in *LoginInfo, opts ...grpc.CallOption) (*LoginResponce, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Tokens)
+	out := new(LoginResponce)
 	err := c.cc.Invoke(ctx, Authorization_Login_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -61,9 +61,9 @@ func (c *authorizationClient) Login(ctx context.Context, in *LoginInfo, opts ...
 	return out, nil
 }
 
-func (c *authorizationClient) Refresh(ctx context.Context, in *RefreshToken, opts ...grpc.CallOption) (*AccessToken, error) {
+func (c *authorizationClient) Refresh(ctx context.Context, in *RefreshRequest, opts ...grpc.CallOption) (*RefreshResponce, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(AccessToken)
+	out := new(RefreshResponce)
 	err := c.cc.Invoke(ctx, Authorization_Refresh_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -76,8 +76,8 @@ func (c *authorizationClient) Refresh(ctx context.Context, in *RefreshToken, opt
 // for forward compatibility.
 type AuthorizationServer interface {
 	Register(context.Context, *LoginInfo) (*RegisterResponce, error)
-	Login(context.Context, *LoginInfo) (*Tokens, error)
-	Refresh(context.Context, *RefreshToken) (*AccessToken, error)
+	Login(context.Context, *LoginInfo) (*LoginResponce, error)
+	Refresh(context.Context, *RefreshRequest) (*RefreshResponce, error)
 	mustEmbedUnimplementedAuthorizationServer()
 }
 
@@ -91,10 +91,10 @@ type UnimplementedAuthorizationServer struct{}
 func (UnimplementedAuthorizationServer) Register(context.Context, *LoginInfo) (*RegisterResponce, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Register not implemented")
 }
-func (UnimplementedAuthorizationServer) Login(context.Context, *LoginInfo) (*Tokens, error) {
+func (UnimplementedAuthorizationServer) Login(context.Context, *LoginInfo) (*LoginResponce, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Login not implemented")
 }
-func (UnimplementedAuthorizationServer) Refresh(context.Context, *RefreshToken) (*AccessToken, error) {
+func (UnimplementedAuthorizationServer) Refresh(context.Context, *RefreshRequest) (*RefreshResponce, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Refresh not implemented")
 }
 func (UnimplementedAuthorizationServer) mustEmbedUnimplementedAuthorizationServer() {}
@@ -155,7 +155,7 @@ func _Authorization_Login_Handler(srv interface{}, ctx context.Context, dec func
 }
 
 func _Authorization_Refresh_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RefreshToken)
+	in := new(RefreshRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -167,7 +167,7 @@ func _Authorization_Refresh_Handler(srv interface{}, ctx context.Context, dec fu
 		FullMethod: Authorization_Refresh_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AuthorizationServer).Refresh(ctx, req.(*RefreshToken))
+		return srv.(AuthorizationServer).Refresh(ctx, req.(*RefreshRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -193,5 +193,5 @@ var Authorization_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "pkg/protos/main.proto",
+	Metadata: "main.proto",
 }

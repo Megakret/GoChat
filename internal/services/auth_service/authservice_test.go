@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"github.com/Megakret/GoChat/config"
-	"github.com/Megakret/GoChat/internal/app"
+	"github.com/Megakret/GoChat/internal/app/db"
 	"github.com/stretchr/testify/assert"
 )
 
 func initService() *Service {
 	cfg := config.GetConfig()
-	dbPool := app.InitDb(cfg)
+	dbPool := db.InitDb(cfg)
 	repo := NewPostgresRepo(dbPool)
 	db_dump, ok := os.LookupEnv("DbDump")
 	if !ok {
@@ -45,7 +45,7 @@ func TestLoginUser(t *testing.T) {
 		assert.Nil(t, err)
 		tokens, err := service.LoginUser("megakret", "password")
 		assert.Nil(t, err)
-		username, err := service.Authenticate(tokens.accessToken)
+		username, err := service.Authenticate(tokens.AccessToken)
 		assert.Nil(t, err)
 		assert.Equal(t, "megakret", username)
 
@@ -79,7 +79,7 @@ func TestAuthenticate(t *testing.T) {
 		tokens, err := service.LoginUser("megakret", "password")
 		assert.Nil(t, err)
 		time.Sleep(2 * time.Second)
-		_, err = service.Authenticate(tokens.accessToken)
+		_, err = service.Authenticate(tokens.AccessToken)
 		assert.ErrorIs(t, err, ErrExpiredToken)
 	})
 	t.Run("wrong token type", func(t *testing.T) {
@@ -88,7 +88,7 @@ func TestAuthenticate(t *testing.T) {
 		assert.Nil(t, err)
 		tokens, err := service.LoginUser("megakret", "password")
 		assert.Nil(t, err)
-		_, err = service.Authenticate(tokens.refreshToken)
+		_, err = service.Authenticate(tokens.RefreshToken)
 		assert.ErrorIs(t, err, ErrWrongTokenType)
 	})
 }
@@ -99,7 +99,7 @@ func TestRefreshToken(t *testing.T) {
 		assert.Nil(t, err)
 		tokens, err := service.LoginUser("megakret", "password")
 		assert.Nil(t, err)
-		newToken, err := service.RefreshToken(tokens.refreshToken)
+		newToken, err := service.RefreshToken(tokens.RefreshToken)
 		assert.Nil(t, err)
 		username, err := service.Authenticate(newToken)
 		assert.Nil(t, err)
@@ -118,7 +118,7 @@ func TestRefreshToken(t *testing.T) {
 		tokens, err := service.LoginUser("megakret", "password")
 		assert.Nil(t, err)
 		time.Sleep(2 * time.Second)
-		_, err = service.RefreshToken(tokens.refreshToken)
+		_, err = service.RefreshToken(tokens.RefreshToken)
 		assert.ErrorIs(t, err, ErrExpiredToken)
 	})
 	t.Run("wrong token type", func(t *testing.T) {
@@ -127,7 +127,7 @@ func TestRefreshToken(t *testing.T) {
 		assert.Nil(t, err)
 		tokens, err := service.LoginUser("megakret", "password")
 		assert.Nil(t, err)
-		_, err = service.RefreshToken(tokens.accessToken)
+		_, err = service.RefreshToken(tokens.AccessToken)
 		assert.ErrorIs(t, err, ErrWrongTokenType)
 	})
 }
