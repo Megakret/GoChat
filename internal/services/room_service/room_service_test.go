@@ -19,17 +19,15 @@ type mockStream struct {
 	mu       sync.Mutex
 }
 
-func (stream *mockStream) Send(message Message) error {
+func (stream *mockStream) Send(message Message) {
 	stream.mu.Lock()
 	defer stream.mu.Unlock()
 	stream.messages = append(stream.messages, message)
-	return nil
 }
-func (stream *mockStream) Close() error {
+func (stream *mockStream) Close() {
 	stream.mu.Lock()
 	defer stream.mu.Unlock()
 	stream.isClosed = true
-	return nil
 }
 func TestCreateRoom(t *testing.T) {
 	t.Run("sync create", func(t *testing.T) {

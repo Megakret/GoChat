@@ -18,8 +18,8 @@ var ErrNotOwner = errors.New("user is not owner of the room")
 var ErrRoomAlreadyExists = errors.New("room with this code already exists")
 
 type ChatStream interface {
-	Send(message Message) error
-	Close() error
+	Send(message Message)
+	Close()
 }
 
 type Message struct {
@@ -34,17 +34,17 @@ type Room struct {
 	owner    string
 	mu       *sync.RWMutex
 }
-type RoomService struct {
+type Service struct {
 	rooms map[string]Room //key is room code
 	mu    sync.RWMutex
 }
 
-func NewService() *RoomService {
-	return &RoomService{rooms: make(map[string]Room)}
+func NewService() *Service {
+	return &Service{rooms: make(map[string]Room)}
 }
 
 // Recieves stream to add it to room visitors. Verifies room password. Sends all recent messages to the user.
-func (service *RoomService) JoinRoom(stream ChatStream, username string, code string, password string) error {
+func (service *Service) JoinRoom(stream ChatStream, username string, code string, password string) error {
 	fail := func(err error) error {
 		return fmt.Errorf("roomService.JoinRoom: %w", err)
 	}
@@ -80,7 +80,7 @@ func (service *RoomService) JoinRoom(stream ChatStream, username string, code st
 }
 
 // Sends message to every user in the room
-func (service *RoomService) SendMessage(code string, message Message) error {
+func (service *Service) SendMessage(code string, message Message) error {
 	fail := func(err error) error {
 		return fmt.Errorf("roomService.SendMessage: %w", err)
 	}
@@ -102,7 +102,7 @@ func (service *RoomService) SendMessage(code string, message Message) error {
 }
 
 // Creates room with password.Password can be empty for public room
-func (service *RoomService) CreateRoom(username string, code string, password string, maxUsers int) error {
+func (service *Service) CreateRoom(username string, code string, password string, maxUsers int) error {
 	fail := func(err error) error {
 		return fmt.Errorf("roomService.CreateRoom: %w", err)
 	}
@@ -126,7 +126,7 @@ func (service *RoomService) CreateRoom(username string, code string, password st
 }
 
 // Disconnects every user from the room
-func (service *RoomService) CloseRoom(username string, code string) error {
+func (service *Service) CloseRoom(username string, code string) error {
 	fail := func(err error) error {
 		return fmt.Errorf("roomSerivce.CloseRoom: %w", err)
 	}
@@ -152,7 +152,7 @@ func (service *RoomService) CloseRoom(username string, code string) error {
 
 // Disconnect  happens from conenction laye
 // this func handles something like disconnect messages
-func (service *RoomService) OnUserExit(username string, code string) error {
+func (service *Service) OnUserExit(username string, code string) error {
 	fail := func(err error) error {
 		return fmt.Errorf("roomService.OnUserExit: %w", err)
 	}
