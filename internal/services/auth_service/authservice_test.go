@@ -45,10 +45,10 @@ func TestLoginUser(t *testing.T) {
 		assert.Nil(t, err)
 		tokens, err := service.LoginUser("megakret", "password")
 		assert.Nil(t, err)
-		username, err := service.Authenticate(tokens.AccessToken)
+		token, err := service.Authenticate(tokens.AccessToken)
 		assert.Nil(t, err)
+		username, err := token.Claims.GetSubject()
 		assert.Equal(t, "megakret", username)
-
 	})
 	t.Run("test wrong password", func(t *testing.T) {
 		service := initService()
@@ -101,9 +101,11 @@ func TestRefreshToken(t *testing.T) {
 		assert.Nil(t, err)
 		newToken, err := service.RefreshToken(tokens.RefreshToken)
 		assert.Nil(t, err)
-		username, err := service.Authenticate(newToken)
+		token, err := service.Authenticate(newToken)
 		assert.Nil(t, err)
+		username, err := token.Claims.GetSubject()
 		assert.Equal(t, "megakret", username)
+
 	})
 	t.Run("fake token", func(t *testing.T) {
 		service := initService()

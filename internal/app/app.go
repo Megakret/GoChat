@@ -33,8 +33,9 @@ type GreeterService struct {
 func InitServer(cfg *config.Env) *grpc.Server {
 	dbPool := db.InitDb(cfg)
 	authService := authservice.NewService(authservice.NewPostgresRepo(dbPool), cfg)
-	server := grpc.NewServer(grpc.UnaryInterceptor(GroupUnaryInterceptors(loggingInterceptor, createAuthUnaryInterceptor(authService))))
+	//opts := []grpc.ServerOption{}
 	grpcService := &AuthService{dbPool: dbPool, service: authService}
+	server := grpc.NewServer(grpc.UnaryInterceptor(GroupUnaryInterceptors(loggingInterceptor, createAuthUnaryInterceptor(authService))))
 	pb.RegisterAuthorizationServer(server, grpcService)
 	pb.RegisterGreeterServer(server, &GreeterService{})
 	return server
@@ -118,9 +119,9 @@ func (service *AuthService) Refresh(ctx context.Context, refreshToken *pb.Refres
 }
 
 func (service *GreeterService) Hello(ctx context.Context, in *pb.HelloRequest) (*pb.HelloResponce, error) {
-	username := ctx.Value(UsernameKey{})
-	if username == nil {
+	tokenInfo := ctx.Value(TokenKey{})
+	if tokenInfo == nil {
 		return nil, status.Error(codes.Unauthenticated, "how...")
 	}
-	return &pb.HelloResponce{Greeting: fmt.Sprintf("Hello, %s!", username)}, nil
+	return &pb.HelloResponce{Greeting: fmt.Sprintf("Hello, %s!", tokenInfo.(TokenInfo).Username)}, nil
 }

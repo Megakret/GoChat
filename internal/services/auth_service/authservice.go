@@ -154,7 +154,7 @@ func (service *Service) RefreshToken(refreshToken string) (string, error) {
 }
 
 // returns username
-func (service *Service) Authenticate(accessToken string) (string, error) {
+func (service *Service) Authenticate(accessToken string) (*jwt.Token, error) {
 	fail := func(err error) error {
 		return fmt.Errorf("AuthService.Authenticate: %w", err)
 	}
@@ -163,19 +163,15 @@ func (service *Service) Authenticate(accessToken string) (string, error) {
 	})
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return "", fail(ErrExpiredToken)
+			return nil, fail(ErrExpiredToken)
 		}
 		if errors.Is(err, jwt.ErrTokenSignatureInvalid) || errors.Is(err, jwt.ErrTokenMalformed) {
-			return "", fail(ErrFakeToken)
+			return nil, fail(ErrFakeToken)
 		}
-		return "", fail(err)
+		return nil, fail(err)
 	}
 	if token.Claims.(*CustomClaims).TokenType != AccessTag {
-		return "", fail(ErrWrongTokenType)
+		return nil, fail(ErrWrongTokenType)
 	}
-	username, err := token.Claims.GetSubject()
-	if err != nil {
-		return "", fail(err)
-	}
-	return username, nil
+	return token, nil
 }
