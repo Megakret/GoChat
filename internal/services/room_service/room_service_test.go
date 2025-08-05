@@ -2,7 +2,6 @@ package roomservice
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"strconv"
 	"sync"
 	"testing"
@@ -38,29 +37,40 @@ func TestCreateRoom(t *testing.T) {
 
 		err := service.CreateRoom(defaultOwner, defaultCode, "", defaultMaxUsers)
 		assert.Nil(t, err)
-		room := service.rooms["test"]
+		room := service.rooms[defaultCode]
 		assert.Equal(t, defaultOwner, room.owner)
 		assert.Equal(t, defaultCode, room.Code)
 		assert.Equal(t, defaultMaxUsers, room.MaxUsers)
+	})
+	t.Run("room already exists", func(t *testing.T) {
+		service := NewService()
+		err := service.CreateRoom(defaultOwner, defaultCode, "", defaultMaxUsers)
+		assert.Nil(t, err)
+		err = service.CreateRoom(defaultOwner, defaultCode, "", defaultMaxUsers)
+		assert.ErrorIs(t, err, ErrRoomAlreadyExists)
 	})
 	t.Run("concurrent create", func(t *testing.T) {
 		service := NewService()
 		roomCodes := []string{}
 		roomCount := 500
-		for range roomCount {
-			roomCodes = append(roomCodes, strconv.Itoa(rand.Int()))
+		for i := 0; i < roomCount; i++ {
+			roomCodes = append(roomCodes, strconv.Itoa(i))
 		}
+		var wg sync.WaitGroup
 		for i := 0; i < 4; i++ {
+			wg.Add(1)
 			go func() {
 				for j := roomCount / 4 * i; j < roomCount/4*(i+1); j++ {
 					err := service.CreateRoom(defaultOwner, roomCodes[j], "", defaultMaxUsers)
 					assert.Nil(t, err)
 				}
+				wg.Done()
 			}()
 		}
-		for _, code := range roomCodes {
+		wg.Wait()
+		for i, code := range roomCodes {
 			got := service.rooms[code]
-			assert.Equal(t, defaultCode, got.Code)
+			assert.Equal(t, strconv.Itoa(i), got.Code)
 			assert.Equal(t, defaultOwner, got.owner)
 			assert.Equal(t, defaultMaxUsers, got.MaxUsers)
 			assert.Equal(t, "", got.password)
@@ -132,16 +142,26 @@ func TestJoinRoom(t *testing.T) {
 		for i := 0; i < usersCount; i++ {
 			users = append(users, &mockStream{})
 		}
+		var wg sync.WaitGroup
 		for i := 0; i < 4; i++ {
+			wg.Add(1)
 			go func() {
 				for j := i * usersCount / 4; j < (i+1)*usersCount/4; j++ {
 					err := service.JoinRoom(users[j], strconv.Itoa(j), defaultCode, "")
 					assert.Nil(t, err)
 				}
+				wg.Done()
 			}()
 		}
+		wg.Wait()
 		for _, stream := range users {
-			assert.Contains(t, service.rooms[defaultCode].users, stream)
+			isUserIn := false
+			for _, got := range service.rooms[defaultCode].users {
+				if got.(*mockStream) == stream {
+					isUserIn = true
+				}
+			}
+			assert.True(t, isUserIn)
 		}
 
 	})
@@ -170,7 +190,7 @@ func TestSendMessage(t *testing.T) {
 		service := NewService()
 		err := service.CreateRoom(defaultOwner, defaultCode, "", defaultMaxUsers)
 		assert.Nil(t, err)
-		service.SendMessage(defaultCode, Message{
+		err = service.SendMessage(defaultCode, Message{
 			"err",
 			"notexists",
 		})
@@ -214,7 +234,7 @@ func TestOnUserExit(t *testing.T) {
 		err := service.CreateRoom(defaultOwner, defaultCode, "", defaultMaxUsers)
 		assert.Nil(t, err)
 		err = service.OnUserExit("megakret", "shrodinger")
-		assert.ErrorIs(t, err, ErrUserNotInRoom)
+		assert.ErrorIs(t, err, ErrRoomDoesntExist)
 
 	})
 }
