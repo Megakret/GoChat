@@ -197,7 +197,6 @@ var Authorization_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	RoomService_JoinRoom_FullMethodName   = "/gochat.RoomService/JoinRoom"
 	RoomService_Chat_FullMethodName       = "/gochat.RoomService/Chat"
 	RoomService_CreateRoom_FullMethodName = "/gochat.RoomService/CreateRoom"
 	RoomService_CloseRoom_FullMethodName  = "/gochat.RoomService/CloseRoom"
@@ -207,7 +206,6 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RoomServiceClient interface {
-	JoinRoom(ctx context.Context, in *JoinRoomRequest, opts ...grpc.CallOption) (*JoinRoomResponce, error)
 	Chat(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ChatRequest, ChatResponce], error)
 	CreateRoom(ctx context.Context, in *CreateRoomRequest, opts ...grpc.CallOption) (*CreateRoomResponce, error)
 	CloseRoom(ctx context.Context, in *CloseRoomRequest, opts ...grpc.CallOption) (*CloseRoomResponce, error)
@@ -219,16 +217,6 @@ type roomServiceClient struct {
 
 func NewRoomServiceClient(cc grpc.ClientConnInterface) RoomServiceClient {
 	return &roomServiceClient{cc}
-}
-
-func (c *roomServiceClient) JoinRoom(ctx context.Context, in *JoinRoomRequest, opts ...grpc.CallOption) (*JoinRoomResponce, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(JoinRoomResponce)
-	err := c.cc.Invoke(ctx, RoomService_JoinRoom_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *roomServiceClient) Chat(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ChatRequest, ChatResponce], error) {
@@ -268,7 +256,6 @@ func (c *roomServiceClient) CloseRoom(ctx context.Context, in *CloseRoomRequest,
 // All implementations must embed UnimplementedRoomServiceServer
 // for forward compatibility.
 type RoomServiceServer interface {
-	JoinRoom(context.Context, *JoinRoomRequest) (*JoinRoomResponce, error)
 	Chat(grpc.BidiStreamingServer[ChatRequest, ChatResponce]) error
 	CreateRoom(context.Context, *CreateRoomRequest) (*CreateRoomResponce, error)
 	CloseRoom(context.Context, *CloseRoomRequest) (*CloseRoomResponce, error)
@@ -282,9 +269,6 @@ type RoomServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedRoomServiceServer struct{}
 
-func (UnimplementedRoomServiceServer) JoinRoom(context.Context, *JoinRoomRequest) (*JoinRoomResponce, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method JoinRoom not implemented")
-}
 func (UnimplementedRoomServiceServer) Chat(grpc.BidiStreamingServer[ChatRequest, ChatResponce]) error {
 	return status.Errorf(codes.Unimplemented, "method Chat not implemented")
 }
@@ -313,24 +297,6 @@ func RegisterRoomServiceServer(s grpc.ServiceRegistrar, srv RoomServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&RoomService_ServiceDesc, srv)
-}
-
-func _RoomService_JoinRoom_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(JoinRoomRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(RoomServiceServer).JoinRoom(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: RoomService_JoinRoom_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RoomServiceServer).JoinRoom(ctx, req.(*JoinRoomRequest))
-	}
-	return interceptor(ctx, in, info, handler)
 }
 
 func _RoomService_Chat_Handler(srv interface{}, stream grpc.ServerStream) error {
@@ -383,10 +349,6 @@ var RoomService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "gochat.RoomService",
 	HandlerType: (*RoomServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "JoinRoom",
-			Handler:    _RoomService_JoinRoom_Handler,
-		},
 		{
 			MethodName: "CreateRoom",
 			Handler:    _RoomService_CreateRoom_Handler,

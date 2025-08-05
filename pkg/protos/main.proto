@@ -26,7 +26,6 @@ service Authorization{
     rpc Refresh(RefreshRequest) returns (RefreshResponce){}
 }
 service RoomService{
-    rpc JoinRoom(JoinRoomRequest) returns (JoinRoomResponce){}
     rpc Chat(stream ChatRequest) returns (stream ChatResponce){}
     rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponce){}
     rpc CloseRoom(CloseRoomRequest) returns (CloseRoomResponce){}
@@ -39,15 +38,27 @@ message JoinRoomResponce{
 
 }
 message ChatRequest{
-    string message = 1;
-    //Set this to true to close connection to the room
-    bool isClosing = 2;
+    oneof event{
+        ChatMessage message = 1;
+        RoomLogin loginInfo = 2;
+    }
 }
 message ChatResponce{
-    string message = 1;
-    //Username of sender
-    string sender = 2;
+    oneof event{
+        ChatMessage message = 1;
+        Shutdown shutdown = 2;
+    }
 }
+message ChatMessage{
+    string message = 1;
+}
+message Shutdown{
+}
+message RoomLogin{
+    string code = 1;
+    string password = 2;
+}
+
 message CreateRoomRequest{
     string code = 1;
     string password = 2;
