@@ -18,22 +18,10 @@ import (
 type TokenKey struct{}
 type TokenInfo struct {
 	Username       string
-	ExpirationDate time.Time
+	ExpirationTime time.Time
 }
 
-func GroupUnaryInterceptors(interceptors ...grpc.UnaryServerInterceptor) grpc.UnaryServerInterceptor {
-	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-		current := handler
-		for i := len(interceptors) - 1; i >= 0; i-- {
-			inter := interceptors[i]
-			next := current
-			current = func(ctx context.Context, req any) (any, error) {
-				return inter(ctx, req, info, next)
-			}
-		}
-		return current(ctx, req)
-	}
-}
+const authMetadataKey = "authorization"
 
 // checks user token and returns grpc error if something went wrong. Used in interceptor and chat stream
 func authenticate(ctx context.Context, authService *authservice.Service) (context.Context, error) {
@@ -41,7 +29,7 @@ func authenticate(ctx context.Context, authService *authservice.Service) (contex
 	if !ok {
 		return nil, status.Error(codes.InvalidArgument, "missing metadata")
 	}
-	entries, ok := md["authorization"]
+	entries, ok := md[authMetadataKey]
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no credentials")
 	}
@@ -66,7 +54,8 @@ func authenticate(ctx context.Context, authService *authservice.Service) (contex
 	if err != nil {
 		log.Println(fmt.Errorf("authenticate: %w", err))
 	}
-	new_ctx := context.WithValue(ctx, TokenKey{}, TokenInfo{Username: username, ExpirationDate: exp.Time})
+	log.Printf("Authenticated %s", username)
+	new_ctx := context.WithValue(ctx, TokenKey{}, TokenInfo{Username: username, ExpirationTime: exp.Time})
 	return new_ctx, nil
 }
 func createAuthUnaryInterceptor(authService *authservice.Service) grpc.UnaryServerInterceptor {

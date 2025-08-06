@@ -3,6 +3,7 @@ package roomservice
 import (
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 )
 
@@ -59,17 +60,17 @@ func (service *Service) JoinRoom(stream ChatStream, username string, code string
 	}
 	room.mu.RLock()
 	if len(room.users) == room.MaxUsers {
+		room.mu.RUnlock()
 		return fail(ErrUserLimitExceeded)
 	}
 	if _, ok := room.users[username]; ok {
+		room.mu.RUnlock()
 		return fail(ErrDoubleJoin)
 	}
 	room.mu.RUnlock()
 	room.mu.Lock()
 	room.users[username] = stream
 	room.mu.Unlock()
-	room.mu.RLock()
-	defer room.mu.RUnlock()
 	for _, stream := range room.users {
 		stream.Send(Message{
 			Message: fmt.Sprintf(joinMessageFmt, username),
@@ -115,13 +116,15 @@ func (service *Service) CreateRoom(username string, code string, password string
 		mu:       &sync.RWMutex{},
 	}
 	service.mu.RLock()
-	if _, ok := service.rooms[code]; ok {
+	_, ok := service.rooms[code]
+	service.mu.RUnlock()
+	if ok {
 		return fail(ErrRoomAlreadyExists)
 	}
-	service.mu.RUnlock()
 	service.mu.Lock()
 	defer service.mu.Unlock()
 	service.rooms[code] = room
+	log.Printf("room created by %s, code %s", username, code)
 	return nil
 }
 
@@ -132,10 +135,10 @@ func (service *Service) CloseRoom(username string, code string) error {
 	}
 	service.mu.RLock()
 	room, ok := service.rooms[code]
+	service.mu.RUnlock()
 	if !ok {
 		return fail(ErrRoomDoesntExist)
 	}
-	service.mu.RUnlock()
 	if room.owner != username {
 		return fail(ErrNotOwner)
 	}
@@ -158,15 +161,16 @@ func (service *Service) OnUserExit(username string, code string) error {
 	}
 	service.mu.RLock()
 	room, ok := service.rooms[code]
+	service.mu.RUnlock()
 	if !ok {
 		return fail(ErrRoomDoesntExist)
 	}
-	service.mu.RUnlock()
 	room.mu.RLock()
-	if _, ok := room.users[username]; !ok {
+	_, ok = room.users[username]
+	room.mu.RUnlock()
+	if !ok {
 		return fail(ErrUserNotInRoom)
 	}
-	room.mu.RUnlock()
 	room.mu.Lock()
 	delete(room.users, username)
 	room.mu.Unlock()

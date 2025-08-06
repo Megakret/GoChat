@@ -13,11 +13,12 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const shutdownTimeout = 10 * time.Second
+const shutdownTimeout = 5 * time.Second
 
 func main() {
 	godotenv.Load()
 	cfg := config.GetConfig()
+	log.Println(cfg)
 	lis, err := net.Listen("tcp", cfg.IP+":"+cfg.Port)
 	if err != nil {
 		log.Fatal(err)
@@ -38,6 +39,7 @@ func main() {
 	time.AfterFunc(shutdownTimeout, func() {
 		log.Println("Couldnt shutdown gracefully, forced shutdown")
 		server.Stop()
+		os.Exit(1)
 	})
 	server.GracefulStop()
 	log.Println("Server closed")

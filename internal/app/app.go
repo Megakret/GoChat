@@ -35,8 +35,9 @@ func InitServer(cfg *config.Env) *grpc.Server {
 	authService := authservice.NewService(authservice.NewPostgresRepo(dbPool), cfg)
 	//opts := []grpc.ServerOption{}
 	grpcService := &AuthService{dbPool: dbPool, service: authService}
-	server := grpc.NewServer(grpc.UnaryInterceptor(GroupUnaryInterceptors(loggingInterceptor, createAuthUnaryInterceptor(authService))))
+	server := grpc.NewServer(grpc.UnaryInterceptor(createAuthUnaryInterceptor(authService)))
 	pb.RegisterAuthorizationServer(server, grpcService)
+	InitRoomService(server, authService)
 	pb.RegisterGreeterServer(server, &GreeterService{})
 	return server
 }

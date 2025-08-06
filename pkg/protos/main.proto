@@ -26,6 +26,13 @@ service Authorization{
     rpc Refresh(RefreshRequest) returns (RefreshResponce){}
 }
 service RoomService{
+    //At first user sends RoomLogin message with access token in metadata to enter the room
+    //Then user can send messages by sending ChatMessage
+    //After access token expires user will get a message TokenExpired.
+    //That means he has to refresh his token and send a new access token via UpdateToken message.
+    //When token expires user cant receive messages from the room, but some of them will be saved in a buffer.
+    //And of course if token has expired, user cant send messages.
+    //If user buffer is full server will not send messages to the user.
     rpc Chat(stream ChatRequest) returns (stream ChatResponce){}
     rpc CreateRoom(CreateRoomRequest) returns (CreateRoomResponce){}
     rpc CloseRoom(CloseRoomRequest) returns (CloseRoomResponce){}
@@ -41,18 +48,26 @@ message ChatRequest{
     oneof event{
         ChatMessage message = 1;
         RoomLogin loginInfo = 2;
+        UpdateToken token = 3;
     }
 }
 message ChatResponce{
     oneof event{
         ChatMessage message = 1;
         Shutdown shutdown = 2;
+        // if token is expired client must ask for a new one. 
+        TokenExpired expired = 3;
     }
 }
 message ChatMessage{
     string message = 1;
 }
 message Shutdown{
+}
+message TokenExpired{
+}
+message UpdateToken{
+    string token = 1;
 }
 message RoomLogin{
     string code = 1;
