@@ -145,7 +145,7 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 				if err != nil {
 					cancel(err)
 				}
-				tokenInfo := authCtx.Value(TokenInfo{}).(TokenInfo)
+				tokenInfo := authCtx.Value(TokenKey{}).(TokenInfo)
 				exp = tokenInfo.ExpirationTime
 				username = tokenInfo.Username
 				select {

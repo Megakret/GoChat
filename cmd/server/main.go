@@ -11,17 +11,28 @@ import (
 	"github.com/Megakret/GoChat/config"
 	"github.com/Megakret/GoChat/internal/app"
 	"github.com/joho/godotenv"
+	"google.golang.org/grpc/test/bufconn"
 )
 
 const shutdownTimeout = 5 * time.Second
+const bufferSize = 1024 * 1024
+
+var testLis *bufconn.Listener
 
 func main() {
 	godotenv.Load()
 	cfg := config.GetConfig()
-	log.Println(cfg)
-	lis, err := net.Listen("tcp", cfg.IP+":"+cfg.Port)
-	if err != nil {
-		log.Fatal(err)
+	var lis net.Listener
+	switch cfg.EnvMode {
+	case config.Dev:
+		var err error
+		lis, err = net.Listen("tcp", cfg.IP+":"+cfg.Port)
+		if err != nil {
+			log.Fatal(err)
+		}
+	case config.Test:
+		testLis = bufconn.Listen(bufferSize)
+		lis = testLis
 	}
 	server := app.InitServer(cfg)
 	go func() {
