@@ -206,12 +206,12 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type RoomServiceClient interface {
-	// First user sends RoomLogin message with access token in metadata to enter the room
+	// At first user sends RoomLogin message with access token in metadata to enter the room
 	// Then user can send messages by sending ChatMessage
-	// After access token becomes expired user will get a message TokenExpired.
+	// After access token expires user will get a message TokenExpired.
 	// That means he has to refresh his token and send a new access token via UpdateToken message.
-	// When token is expired user cant receive messages from the room, but some of them will be saved in a buffer.
-	// And of course if token is expired, user cant send messages.
+	// When token expires user cant receive messages from the room, but some of them will be saved in a buffer.
+	// And of course if token has expired, user cant send messages.
 	// If user buffer is full server will not send messages to the user.
 	Chat(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ChatRequest, ChatResponce], error)
 	CreateRoom(ctx context.Context, in *CreateRoomRequest, opts ...grpc.CallOption) (*CreateRoomResponce, error)
@@ -263,12 +263,12 @@ func (c *roomServiceClient) CloseRoom(ctx context.Context, in *CloseRoomRequest,
 // All implementations must embed UnimplementedRoomServiceServer
 // for forward compatibility.
 type RoomServiceServer interface {
-	// First user sends RoomLogin message with access token in metadata to enter the room
+	// At first user sends RoomLogin message with access token in metadata to enter the room
 	// Then user can send messages by sending ChatMessage
-	// After access token becomes expired user will get a message TokenExpired.
+	// After access token expires user will get a message TokenExpired.
 	// That means he has to refresh his token and send a new access token via UpdateToken message.
-	// When token is expired user cant receive messages from the room, but some of them will be saved in a buffer.
-	// And of course if token is expired, user cant send messages.
+	// When token expires user cant receive messages from the room, but some of them will be saved in a buffer.
+	// And of course if token has expired, user cant send messages.
 	// If user buffer is full server will not send messages to the user.
 	Chat(grpc.BidiStreamingServer[ChatRequest, ChatResponce]) error
 	CreateRoom(context.Context, *CreateRoomRequest) (*CreateRoomResponce, error)

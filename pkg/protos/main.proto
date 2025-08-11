@@ -61,6 +61,7 @@ message ChatResponce{
 }
 message ChatMessage{
     string message = 1;
+    string sender = 2;
 }
 message Shutdown{
 }

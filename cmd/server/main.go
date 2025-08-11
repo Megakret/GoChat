@@ -14,7 +14,6 @@ import (
 )
 
 const shutdownTimeout = 5 * time.Second
-const bufferSize = 1024 * 1024
 
 func main() {
 	godotenv.Load()

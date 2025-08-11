@@ -42,7 +42,7 @@ func NewChatStream(grpcStream pb.RoomService_ChatServer) *ChatStream {
 }
 func (stream *ChatStream) Send(message roomservice.Message) {
 	select {
-	case stream.broadcast <- &pb.ChatResponce{Event: &pb.ChatResponce_Message{Message: &pb.ChatMessage{Message: message.Message}}}:
+	case stream.broadcast <- &pb.ChatResponce{Event: &pb.ChatResponce_Message{Message: &pb.ChatMessage{Message: message.Message, Sender: message.Sender}}}:
 	default:
 		log.Printf("User haven't got a message")
 	}

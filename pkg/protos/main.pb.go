@@ -537,6 +537,7 @@ func (*ChatResponce_Expired) isChatResponce_Event() {}
 type ChatMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	Sender        string                 `protobuf:"bytes,2,opt,name=sender,proto3" json:"sender,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -574,6 +575,13 @@ func (*ChatMessage) Descriptor() ([]byte, []int) {
 func (x *ChatMessage) GetMessage() string {
 	if x != nil {
 		return x.Message
+	}
+	return ""
+}
+
+func (x *ChatMessage) GetSender() string {
+	if x != nil {
+		return x.Sender
 	}
 	return ""
 }
@@ -1032,9 +1040,10 @@ const file_main_proto_rawDesc = "" +
 	"\amessage\x18\x01 \x01(\v2\x13.gochat.ChatMessageH\x00R\amessage\x12.\n" +
 	"\bshutdown\x18\x02 \x01(\v2\x10.gochat.ShutdownH\x00R\bshutdown\x120\n" +
 	"\aexpired\x18\x03 \x01(\v2\x14.gochat.TokenExpiredH\x00R\aexpiredB\a\n" +
-	"\x05event\"'\n" +
+	"\x05event\"?\n" +
 	"\vChatMessage\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\x12\x16\n" +
+	"\x06sender\x18\x02 \x01(\tR\x06sender\"\n" +
 	"\n" +
 	"\bShutdown\"\x0e\n" +
 	"\fTokenExpired\"#\n" +
