@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -105,7 +106,7 @@ func createRoomClient(t *testing.T, accessToken string) pb.RoomServiceClient {
 	return client
 }
 
-const greetingTimeout = 3 * time.Second
+const greetingTimeout = 2 * time.Second
 const roomCode = "test"
 const greetingMessage = "Hello, world!"
 
@@ -159,7 +160,7 @@ func TestGreetingMessage(t *testing.T) {
 	assert.Equal(t, "admin", msg.Sender)
 }
 
-const closeTimeout = 5 * time.Second
+const closeTimeout = 2 * time.Second
 
 func TestRoomClose(t *testing.T) {
 	initServer()
@@ -201,18 +202,20 @@ func TestRoomClose(t *testing.T) {
 
 }
 
-const AccessExpiration = 5 * time.Second
-const ExpireOnRecvTimeout = 10 * time.Second
+const AccessExpiration = 2 * time.Second
+const ExpireTestTimeout = 4 * time.Second
 
 func TestTokenExpiration(t *testing.T) {
-	os.Setenv("AccessExpiration", AccessExpiration.String())
-	initServer()
-	tokensA := createAndLogin(t, "admin", "admin")
-	clientA := createRoomClient(t, tokensA.AccessToken)
-	tokensB := createAndLogin(t, "tester", "tester")
-	clientB := createRoomClient(t, tokensB.AccessToken)
 	t.Run("expire on receive", func(t *testing.T) {
-		ctx, close := context.WithTimeout(context.Background(), ExpireOnRecvTimeout)
+		os.Setenv("AccessExpiration", AccessExpiration.String())
+
+		initServer()
+		tokensA := createAndLogin(t, "admin", "admin")
+		clientA := createRoomClient(t, tokensA.AccessToken)
+		tokensB := createAndLogin(t, "tester", "tester")
+		clientB := createRoomClient(t, tokensB.AccessToken)
+
+		ctx, close := context.WithTimeout(context.Background(), ExpireTestTimeout)
 		defer close()
 		//create room
 		_, err := clientA.CreateRoom(ctx, &pb.CreateRoomRequest{Code: roomCode, Password: "", MaxUsers: 2})
@@ -226,12 +229,12 @@ func TestTokenExpiration(t *testing.T) {
 		streamB, err := clientB.Chat(metadata.AppendToOutgoingContext(ctx, authTag, tokensB.AccessToken))
 		assert.Nil(t, err)
 		streamB.Send(joinRequest)
-		time.Sleep(AccessExpiration)
 		//greeting message recv
 		_, err = streamA.Recv()
 		assert.Nil(t, err)
 		_, err = streamA.Recv()
 		assert.Nil(t, err)
+		time.Sleep(AccessExpiration)
 		msg, err := streamA.Recv()
 		assert.Nil(t, err)
 		assert.IsType(t, &pb.ChatResponce_Expired{}, msg.Event)
@@ -248,6 +251,87 @@ func TestTokenExpiration(t *testing.T) {
 		msg, err = streamA.Recv()
 		assert.Nil(t, err)
 		assert.IsType(t, &pb.ChatResponce_Message{}, msg.Event)
+		_, err = clientA.CloseRoom(metadata.AppendToOutgoingContext(ctx, authTag, newToken.AccessToken), &pb.CloseRoomRequest{Code: roomCode})
+		assert.Nil(t, err)
+	})
+	t.Run("expire on sent", func(t *testing.T) {
+		os.Setenv("AccessExpiration", AccessExpiration.String())
+
+		initServer()
+		tokensA := createAndLogin(t, "admin", "admin")
+		clientA := createRoomClient(t, tokensA.AccessToken)
+		tokensB := createAndLogin(t, "tester", "tester")
+		clientB := createRoomClient(t, tokensB.AccessToken)
+
+		ctx, close := context.WithTimeout(context.Background(), ExpireTestTimeout)
+		defer close()
+		//create room
+		_, err := clientA.CreateRoom(ctx, &pb.CreateRoomRequest{Code: roomCode, Password: "", MaxUsers: 2})
+		assert.Nil(t, err)
+		//admin joins
+		streamA, err := clientA.Chat(metadata.AppendToOutgoingContext(ctx, authTag, tokensA.AccessToken))
+		assert.Nil(t, err)
+		joinRequest := &pb.ChatRequest{Event: &pb.ChatRequest_LoginInfo{LoginInfo: &pb.RoomLogin{Code: roomCode, Password: ""}}}
+		streamA.Send(joinRequest)
+		//tester joins
+		streamB, err := clientB.Chat(metadata.AppendToOutgoingContext(ctx, authTag, tokensB.AccessToken))
+		assert.Nil(t, err)
+		streamB.Send(joinRequest)
+		//greeting message recv
+		_, err = streamA.Recv()
+		assert.Nil(t, err)
+		_, err = streamA.Recv()
+		assert.Nil(t, err)
+		time.Sleep(AccessExpiration)
+		//first expire drop
+		_, err = streamA.Recv()
+		assert.Nil(t, err)
+		//sending when token expires
+		err = streamA.Send(&pb.ChatRequest{Event: &pb.ChatRequest_Message{Message: &pb.ChatMessage{Message: "test"}}})
+		assert.Nil(t, err)
+		//token expires
+		msg, err := streamA.Recv()
+		assert.Nil(t, err)
+		assert.IsType(t, &pb.ChatResponce_Expired{}, msg.Event)
+		//refreshing clientA
+		conn, err := grpc.NewClient("passthrough:///bufnet", grpc.WithContextDialer(bufDialer), grpc.WithTransportCredentials(insecure.NewCredentials()))
+		assert.Nil(t, err)
+		defer conn.Close()
+		authA := pb.NewAuthorizationClient(conn)
+		newToken, err := authA.Refresh(ctx, &pb.RefreshRequest{RefreshToken: tokensA.RefreshToken})
+		assert.Nil(t, err)
+		err = streamA.Send(&pb.ChatRequest{Event: &pb.ChatRequest_Token{Token: &pb.AccessToken{Token: newToken.AccessToken}}})
+		assert.Nil(t, err)
+		//refreshing clientB and checking messages
+		connB, err := grpc.NewClient("passthrough:///bufnet", grpc.WithContextDialer(bufDialer), grpc.WithTransportCredentials(insecure.NewCredentials()))
+		assert.Nil(t, err)
+		defer conn.Close()
+		authB := pb.NewAuthorizationClient(connB)
+		newTokenB, err := authB.Refresh(ctx, &pb.RefreshRequest{RefreshToken: tokensB.RefreshToken})
+		assert.Nil(t, err)
+		err = streamB.Send(&pb.ChatRequest{Event: &pb.ChatRequest_Token{Token: &pb.AccessToken{Token: newTokenB.AccessToken}}})
+		//checking messages
+		//greeting
+		_, err = streamB.Recv()
+		assert.Nil(t, err)
+		//blocked clientA message
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			_, err = streamB.Recv()
+		}()
+		time.AfterFunc(time.Second, func() {
+			wg.Done()
+		})
+		wg.Wait()
+		assert.Nil(t, err)
+		err = streamA.Send(&pb.ChatRequest{Event: &pb.ChatRequest_Message{Message: &pb.ChatMessage{Message: "hello"}}})
+		assert.Nil(t, err)
+		msg, err = streamA.Recv()
+		assert.Nil(t, err)
+		assert.IsType(t, &pb.ChatResponce_Message{}, msg.Event)
+		_, err = clientA.CloseRoom(metadata.AppendToOutgoingContext(ctx, authTag, newToken.AccessToken), &pb.CloseRoomRequest{Code: roomCode})
+		assert.Nil(t, err)
 
 	})
 
