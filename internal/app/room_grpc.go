@@ -119,7 +119,9 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 	}
 	exitCtx, cancel := context.WithCancelCause(context.Background())
 	newTokenChan := make(chan TokenInfo, 1)
-	hasExpired := false
+	time.AfterFunc(time.Until(exp), func() {
+		chatStream.broadcast <- &pb.ChatResponce{Event: &pb.ChatResponce_Expired{}}
+	})
 	//message receiver
 	go func() {
 		//copying token info into goroutine
@@ -199,10 +201,6 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 		}
 		select {
 		case msg := <-chatStream.broadcast:
-			if time.Now().After(exp) && !hasExpired {
-				chatStream.broadcast <- &pb.ChatResponce{Event: &pb.ChatResponce_Expired{Expired: &pb.TokenExpired{}}}
-				hasExpired = true
-			}
 			switch msg.Event.(type) {
 			case *pb.ChatResponce_Message:
 				stream.Send(&pb.ChatResponce{Event: msg.Event})
@@ -215,7 +213,6 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 				newToken := <-newTokenChan
 				username = newToken.Username
 				exp = newToken.ExpirationTime
-				hasExpired = false
 			}
 		case <-exitCtx.Done():
 			return onExitFunc()

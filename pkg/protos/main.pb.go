@@ -404,7 +404,7 @@ func (x *ChatRequest) GetLoginInfo() *RoomLogin {
 	return nil
 }
 
-func (x *ChatRequest) GetToken() *UpdateToken {
+func (x *ChatRequest) GetToken() *AccessToken {
 	if x != nil {
 		if x, ok := x.Event.(*ChatRequest_Token); ok {
 			return x.Token
@@ -426,7 +426,7 @@ type ChatRequest_LoginInfo struct {
 }
 
 type ChatRequest_Token struct {
-	Token *UpdateToken `protobuf:"bytes,3,opt,name=token,proto3,oneof"`
+	Token *AccessToken `protobuf:"bytes,3,opt,name=token,proto3,oneof"`
 }
 
 func (*ChatRequest_Message) isChatRequest_Event() {}
@@ -702,6 +702,50 @@ func (x *UpdateToken) GetToken() string {
 	return ""
 }
 
+type AccessToken struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessToken) Reset() {
+	*x = AccessToken{}
+	mi := &file_main_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessToken) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessToken) ProtoMessage() {}
+
+func (x *AccessToken) ProtoReflect() protoreflect.Message {
+	mi := &file_main_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessToken.ProtoReflect.Descriptor instead.
+func (*AccessToken) Descriptor() ([]byte, []int) {
+	return file_main_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AccessToken) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
 type RoomLogin struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
@@ -712,7 +756,7 @@ type RoomLogin struct {
 
 func (x *RoomLogin) Reset() {
 	*x = RoomLogin{}
-	mi := &file_main_proto_msgTypes[13]
+	mi := &file_main_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -724,7 +768,7 @@ func (x *RoomLogin) String() string {
 func (*RoomLogin) ProtoMessage() {}
 
 func (x *RoomLogin) ProtoReflect() protoreflect.Message {
-	mi := &file_main_proto_msgTypes[13]
+	mi := &file_main_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -737,7 +781,7 @@ func (x *RoomLogin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomLogin.ProtoReflect.Descriptor instead.
 func (*RoomLogin) Descriptor() ([]byte, []int) {
-	return file_main_proto_rawDescGZIP(), []int{13}
+	return file_main_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RoomLogin) GetCode() string {
@@ -765,7 +809,7 @@ type CreateRoomRequest struct {
 
 func (x *CreateRoomRequest) Reset() {
 	*x = CreateRoomRequest{}
-	mi := &file_main_proto_msgTypes[14]
+	mi := &file_main_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -777,7 +821,7 @@ func (x *CreateRoomRequest) String() string {
 func (*CreateRoomRequest) ProtoMessage() {}
 
 func (x *CreateRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_main_proto_msgTypes[14]
+	mi := &file_main_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -790,7 +834,7 @@ func (x *CreateRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRoomRequest.ProtoReflect.Descriptor instead.
 func (*CreateRoomRequest) Descriptor() ([]byte, []int) {
-	return file_main_proto_rawDescGZIP(), []int{14}
+	return file_main_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateRoomRequest) GetCode() string {
@@ -822,7 +866,7 @@ type CreateRoomResponce struct {
 
 func (x *CreateRoomResponce) Reset() {
 	*x = CreateRoomResponce{}
-	mi := &file_main_proto_msgTypes[15]
+	mi := &file_main_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -834,7 +878,7 @@ func (x *CreateRoomResponce) String() string {
 func (*CreateRoomResponce) ProtoMessage() {}
 
 func (x *CreateRoomResponce) ProtoReflect() protoreflect.Message {
-	mi := &file_main_proto_msgTypes[15]
+	mi := &file_main_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -847,7 +891,7 @@ func (x *CreateRoomResponce) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRoomResponce.ProtoReflect.Descriptor instead.
 func (*CreateRoomResponce) Descriptor() ([]byte, []int) {
-	return file_main_proto_rawDescGZIP(), []int{15}
+	return file_main_proto_rawDescGZIP(), []int{16}
 }
 
 type CloseRoomRequest struct {
@@ -859,7 +903,7 @@ type CloseRoomRequest struct {
 
 func (x *CloseRoomRequest) Reset() {
 	*x = CloseRoomRequest{}
-	mi := &file_main_proto_msgTypes[16]
+	mi := &file_main_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -871,7 +915,7 @@ func (x *CloseRoomRequest) String() string {
 func (*CloseRoomRequest) ProtoMessage() {}
 
 func (x *CloseRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_main_proto_msgTypes[16]
+	mi := &file_main_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -884,7 +928,7 @@ func (x *CloseRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseRoomRequest.ProtoReflect.Descriptor instead.
 func (*CloseRoomRequest) Descriptor() ([]byte, []int) {
-	return file_main_proto_rawDescGZIP(), []int{16}
+	return file_main_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CloseRoomRequest) GetCode() string {
@@ -902,7 +946,7 @@ type CloseRoomResponce struct {
 
 func (x *CloseRoomResponce) Reset() {
 	*x = CloseRoomResponce{}
-	mi := &file_main_proto_msgTypes[17]
+	mi := &file_main_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -914,7 +958,7 @@ func (x *CloseRoomResponce) String() string {
 func (*CloseRoomResponce) ProtoMessage() {}
 
 func (x *CloseRoomResponce) ProtoReflect() protoreflect.Message {
-	mi := &file_main_proto_msgTypes[17]
+	mi := &file_main_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -927,7 +971,7 @@ func (x *CloseRoomResponce) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseRoomResponce.ProtoReflect.Descriptor instead.
 func (*CloseRoomResponce) Descriptor() ([]byte, []int) {
-	return file_main_proto_rawDescGZIP(), []int{17}
+	return file_main_proto_rawDescGZIP(), []int{18}
 }
 
 type HelloRequest struct {
@@ -938,7 +982,7 @@ type HelloRequest struct {
 
 func (x *HelloRequest) Reset() {
 	*x = HelloRequest{}
-	mi := &file_main_proto_msgTypes[18]
+	mi := &file_main_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -950,7 +994,7 @@ func (x *HelloRequest) String() string {
 func (*HelloRequest) ProtoMessage() {}
 
 func (x *HelloRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_main_proto_msgTypes[18]
+	mi := &file_main_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -963,7 +1007,7 @@ func (x *HelloRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloRequest.ProtoReflect.Descriptor instead.
 func (*HelloRequest) Descriptor() ([]byte, []int) {
-	return file_main_proto_rawDescGZIP(), []int{18}
+	return file_main_proto_rawDescGZIP(), []int{19}
 }
 
 type HelloResponce struct {
@@ -975,7 +1019,7 @@ type HelloResponce struct {
 
 func (x *HelloResponce) Reset() {
 	*x = HelloResponce{}
-	mi := &file_main_proto_msgTypes[19]
+	mi := &file_main_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -987,7 +1031,7 @@ func (x *HelloResponce) String() string {
 func (*HelloResponce) ProtoMessage() {}
 
 func (x *HelloResponce) ProtoReflect() protoreflect.Message {
-	mi := &file_main_proto_msgTypes[19]
+	mi := &file_main_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1000,7 +1044,7 @@ func (x *HelloResponce) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloResponce.ProtoReflect.Descriptor instead.
 func (*HelloResponce) Descriptor() ([]byte, []int) {
-	return file_main_proto_rawDescGZIP(), []int{19}
+	return file_main_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *HelloResponce) GetGreeting() string {
@@ -1034,7 +1078,7 @@ const file_main_proto_rawDesc = "" +
 	"\vChatRequest\x12/\n" +
 	"\amessage\x18\x01 \x01(\v2\x13.gochat.ChatMessageH\x00R\amessage\x121\n" +
 	"\tloginInfo\x18\x02 \x01(\v2\x11.gochat.RoomLoginH\x00R\tloginInfo\x12+\n" +
-	"\x05token\x18\x03 \x01(\v2\x13.gochat.UpdateTokenH\x00R\x05tokenB\a\n" +
+	"\x05token\x18\x03 \x01(\v2\x13.gochat.AccessTokenH\x00R\x05tokenB\a\n" +
 	"\x05event\"\xaa\x01\n" +
 	"\fChatResponce\x12/\n" +
 	"\amessage\x18\x01 \x01(\v2\x13.gochat.ChatMessageH\x00R\amessage\x12.\n" +
@@ -1048,7 +1092,9 @@ const file_main_proto_rawDesc = "" +
 	"\bShutdown\"\x0e\n" +
 	"\fTokenExpired\"#\n" +
 	"\vUpdateToken\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\";\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"#\n" +
+	"\vAccessToken\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\";\n" +
 	"\tRoomLogin\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\"_\n" +
@@ -1087,7 +1133,7 @@ func file_main_proto_rawDescGZIP() []byte {
 	return file_main_proto_rawDescData
 }
 
-var file_main_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_main_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_main_proto_goTypes = []any{
 	(*LoginInfo)(nil),          // 0: gochat.LoginInfo
 	(*RegisterResponce)(nil),   // 1: gochat.RegisterResponce
@@ -1102,18 +1148,19 @@ var file_main_proto_goTypes = []any{
 	(*Shutdown)(nil),           // 10: gochat.Shutdown
 	(*TokenExpired)(nil),       // 11: gochat.TokenExpired
 	(*UpdateToken)(nil),        // 12: gochat.UpdateToken
-	(*RoomLogin)(nil),          // 13: gochat.RoomLogin
-	(*CreateRoomRequest)(nil),  // 14: gochat.CreateRoomRequest
-	(*CreateRoomResponce)(nil), // 15: gochat.CreateRoomResponce
-	(*CloseRoomRequest)(nil),   // 16: gochat.CloseRoomRequest
-	(*CloseRoomResponce)(nil),  // 17: gochat.CloseRoomResponce
-	(*HelloRequest)(nil),       // 18: gochat.HelloRequest
-	(*HelloResponce)(nil),      // 19: gochat.HelloResponce
+	(*AccessToken)(nil),        // 13: gochat.AccessToken
+	(*RoomLogin)(nil),          // 14: gochat.RoomLogin
+	(*CreateRoomRequest)(nil),  // 15: gochat.CreateRoomRequest
+	(*CreateRoomResponce)(nil), // 16: gochat.CreateRoomResponce
+	(*CloseRoomRequest)(nil),   // 17: gochat.CloseRoomRequest
+	(*CloseRoomResponce)(nil),  // 18: gochat.CloseRoomResponce
+	(*HelloRequest)(nil),       // 19: gochat.HelloRequest
+	(*HelloResponce)(nil),      // 20: gochat.HelloResponce
 }
 var file_main_proto_depIdxs = []int32{
 	9,  // 0: gochat.ChatRequest.message:type_name -> gochat.ChatMessage
-	13, // 1: gochat.ChatRequest.loginInfo:type_name -> gochat.RoomLogin
-	12, // 2: gochat.ChatRequest.token:type_name -> gochat.UpdateToken
+	14, // 1: gochat.ChatRequest.loginInfo:type_name -> gochat.RoomLogin
+	13, // 2: gochat.ChatRequest.token:type_name -> gochat.AccessToken
 	9,  // 3: gochat.ChatResponce.message:type_name -> gochat.ChatMessage
 	10, // 4: gochat.ChatResponce.shutdown:type_name -> gochat.Shutdown
 	11, // 5: gochat.ChatResponce.expired:type_name -> gochat.TokenExpired
@@ -1121,16 +1168,16 @@ var file_main_proto_depIdxs = []int32{
 	0,  // 7: gochat.Authorization.Login:input_type -> gochat.LoginInfo
 	3,  // 8: gochat.Authorization.Refresh:input_type -> gochat.RefreshRequest
 	7,  // 9: gochat.RoomService.Chat:input_type -> gochat.ChatRequest
-	14, // 10: gochat.RoomService.CreateRoom:input_type -> gochat.CreateRoomRequest
-	16, // 11: gochat.RoomService.CloseRoom:input_type -> gochat.CloseRoomRequest
-	18, // 12: gochat.Greeter.Hello:input_type -> gochat.HelloRequest
+	15, // 10: gochat.RoomService.CreateRoom:input_type -> gochat.CreateRoomRequest
+	17, // 11: gochat.RoomService.CloseRoom:input_type -> gochat.CloseRoomRequest
+	19, // 12: gochat.Greeter.Hello:input_type -> gochat.HelloRequest
 	1,  // 13: gochat.Authorization.Register:output_type -> gochat.RegisterResponce
 	2,  // 14: gochat.Authorization.Login:output_type -> gochat.LoginResponce
 	4,  // 15: gochat.Authorization.Refresh:output_type -> gochat.RefreshResponce
 	8,  // 16: gochat.RoomService.Chat:output_type -> gochat.ChatResponce
-	15, // 17: gochat.RoomService.CreateRoom:output_type -> gochat.CreateRoomResponce
-	17, // 18: gochat.RoomService.CloseRoom:output_type -> gochat.CloseRoomResponce
-	19, // 19: gochat.Greeter.Hello:output_type -> gochat.HelloResponce
+	16, // 17: gochat.RoomService.CreateRoom:output_type -> gochat.CreateRoomResponce
+	18, // 18: gochat.RoomService.CloseRoom:output_type -> gochat.CloseRoomResponce
+	20, // 19: gochat.Greeter.Hello:output_type -> gochat.HelloResponce
 	13, // [13:20] is the sub-list for method output_type
 	6,  // [6:13] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
@@ -1159,7 +1206,7 @@ func file_main_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_main_proto_rawDesc), len(file_main_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   3,
 		},

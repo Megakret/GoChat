@@ -48,7 +48,7 @@ message ChatRequest{
     oneof event{
         ChatMessage message = 1;
         RoomLogin loginInfo = 2;
-        UpdateToken token = 3;
+        AccessToken token = 3;
     }
 }
 message ChatResponce{
@@ -69,6 +69,9 @@ message TokenExpired{
 }
 message UpdateToken{
     string token = 1;
+}
+message AccessToken{
+    string token = 2;
 }
 message RoomLogin{
     string code = 1;
