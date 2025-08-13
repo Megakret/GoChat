@@ -15,8 +15,6 @@ import (
 	"google.golang.org/grpc/credentials"
 )
 
-const shutdownTimeout = 5 * time.Second
-
 func generateTlSCreds(cfg *config.Env) (credentials.TransportCredentials, error) {
 	certFile := filepath.Join(cfg.TLSCredsFolder, "server.crt")
 	keyFile := filepath.Join(cfg.TLSCredsFolder, "server.key")
@@ -47,7 +45,7 @@ func main() {
 	signal.Notify(sigChan, syscall.SIGINT)
 	<-sigChan
 	log.Println("Graceful shutdown started")
-	time.AfterFunc(shutdownTimeout, func() {
+	time.AfterFunc(cfg.ShutdownTimeout, func() {
 		log.Println("Couldnt shutdown gracefully, forced shutdown")
 		server.Stop()
 		os.Exit(1)

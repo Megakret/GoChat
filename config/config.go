@@ -9,8 +9,8 @@ import (
 type Mode int
 
 const (
-	Test Mode = iota
-	Dev
+	Dev Mode = iota
+	Production
 )
 
 type Env struct {
@@ -22,6 +22,7 @@ type Env struct {
 	AccessExpiraton   time.Duration
 	RefreshExpiration time.Duration
 	TLSCredsFolder    string
+	ShutdownTimeout   time.Duration
 }
 
 func GetConfig() *Env {
@@ -34,6 +35,7 @@ func GetConfig() *Env {
 		AccessExpiraton:   loadEnvAsDuraton("AccessExpiration", 20*time.Minute),
 		RefreshExpiration: loadEnvAsDuraton("RefreshExpiration", 30*24*time.Hour),
 		TLSCredsFolder:    loadEnvAsString("TLSCreds", "tls"),
+		ShutdownTimeout:   loadEnvAsDuraton("ShutdownTimeout", 5*time.Second),
 	}
 }
 func loadMode(name string, defaultValue Mode) Mode {
@@ -44,8 +46,8 @@ func loadMode(name string, defaultValue Mode) Mode {
 	switch value {
 	case "dev":
 		return Dev
-	case "test":
-		return Test
+	case "production":
+		return Production
 	default:
 		panic("unknown EnvMode")
 	}
