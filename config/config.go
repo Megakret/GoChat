@@ -21,6 +21,7 @@ type Env struct {
 	Secret            []byte
 	AccessExpiraton   time.Duration
 	RefreshExpiration time.Duration
+	TLSCredsFolder    string
 }
 
 func GetConfig() *Env {
@@ -32,6 +33,7 @@ func GetConfig() *Env {
 		Secret:            []byte(loadEnvAsString("Secret", "")),
 		AccessExpiraton:   loadEnvAsDuraton("AccessExpiration", 20*time.Minute),
 		RefreshExpiration: loadEnvAsDuraton("RefreshExpiration", 30*24*time.Hour),
+		TLSCredsFolder:    loadEnvAsString("TLSCreds", "tls"),
 	}
 }
 func loadMode(name string, defaultValue Mode) Mode {

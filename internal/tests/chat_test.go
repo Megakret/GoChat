@@ -57,7 +57,7 @@ func initServer() {
 	db.Close()
 	//launching server with bufconn listener
 	lis = bufconn.Listen(bufferSize)
-	server := app.InitServer(cfg)
+	server := app.InitServer(cfg, nil)
 	go func() {
 		err := server.Serve(lis)
 		if err != nil {

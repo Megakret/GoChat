@@ -33,3 +33,6 @@ go.work.sum
 
 #logs
 *.log
+
+#security
+tls/

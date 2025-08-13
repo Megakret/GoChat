@@ -15,6 +15,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 )
 
@@ -30,12 +31,16 @@ type GreeterService struct {
 	pb.UnimplementedGreeterServer
 }
 
-func InitServer(cfg *config.Env) *grpc.Server {
+// set creds to nil for no credentials
+func InitServer(cfg *config.Env, creds credentials.TransportCredentials) *grpc.Server {
 	dbPool := db.InitDb(cfg)
 	authService := authservice.NewService(authservice.NewPostgresRepo(dbPool), cfg)
-	//opts := []grpc.ServerOption{}
 	grpcService := &AuthService{dbPool: dbPool, service: authService}
-	server := grpc.NewServer(grpc.UnaryInterceptor(createAuthUnaryInterceptor(authService)))
+	opts := []grpc.ServerOption{grpc.UnaryInterceptor(createAuthUnaryInterceptor(authService))}
+	if creds != nil {
+		opts = append(opts, grpc.Creds(creds))
+	}
+	server := grpc.NewServer(opts...)
 	pb.RegisterAuthorizationServer(server, grpcService)
 	InitRoomService(server, authService)
 	pb.RegisterGreeterServer(server, &GreeterService{})
