@@ -1,7 +1,7 @@
 package main
 
 import (
-	"log"
+	"log/slog"
 	"net"
 	"os"
 	"os/signal"
@@ -25,31 +25,37 @@ func main() {
 	cfg := config.GetConfig()
 	tlsCreds, err := generateTlSCreds(cfg)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
+	//logging
+	logFile, err := os.OpenFile(cfg.LogFile, os.O_APPEND|os.O_RDWR, 0660)
+	if err != nil {
+		panic(err)
+	}
+	slog.SetDefault(slog.New(slog.NewJSONHandler(logFile, &slog.HandlerOptions{Level: slog.LevelInfo})))
 	lis, err := net.Listen("tcp", cfg.IP+":"+cfg.Port)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 
 	server := app.InitServer(cfg, tlsCreds)
 	go func() {
 		err := server.Serve(lis)
 		if err != nil {
-			log.Fatal(err)
+			panic(err)
 		}
 
 	}()
-	log.Println("Server started")
+	slog.Info("Server started")
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT)
 	<-sigChan
-	log.Println("Graceful shutdown started")
+	slog.Info("Graceful shutdown started")
 	time.AfterFunc(cfg.ShutdownTimeout, func() {
-		log.Println("Couldnt shutdown gracefully, forced shutdown")
+		slog.Info("Couldnt shutdown gracefully, forced shutdown")
 		server.Stop()
 		os.Exit(1)
 	})
 	server.GracefulStop()
-	log.Println("Server closed")
+	slog.Info("Server closed")
 }

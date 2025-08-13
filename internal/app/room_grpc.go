@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log"
+	"log/slog"
 	"time"
 
 	authservice "github.com/Megakret/GoChat/internal/services/auth_service"
@@ -40,26 +40,24 @@ type ChatStream struct {
 func NewChatStream(grpcStream pb.RoomService_ChatServer) *ChatStream {
 	return &ChatStream{grpcStream: grpcStream, broadcast: make(chan *pb.ChatResponce, broadcastBuffer)}
 }
+
+// If user's buffer is full, we will drop messages
 func (stream *ChatStream) Send(message roomservice.Message) {
 	select {
 	case stream.broadcast <- &pb.ChatResponce{Event: &pb.ChatResponce_Message{Message: &pb.ChatMessage{Message: message.Message, Sender: message.Sender}}}:
 	default:
-		log.Printf("User haven't got a message")
 	}
 }
 func (stream *ChatStream) Close() {
 	select {
 	case stream.broadcast <- &pb.ChatResponce{Event: &pb.ChatResponce_Shutdown{}}:
 	default:
-		log.Printf("User haven't got a shutdown message")
 	}
 }
 
 func (service *RoomService) CreateRoom(ctx context.Context, req *pb.CreateRoomRequest) (*pb.CreateRoomResponce, error) {
 	token := ctx.Value(TokenKey{})
-	if token == nil {
-		return nil, status.Error(codes.Internal, "token key not found")
-	}
+
 	username := token.(TokenInfo).Username
 
 	err := service.service.CreateRoom(username, req.Code, req.Password, int(req.MaxUsers))
@@ -67,10 +65,9 @@ func (service *RoomService) CreateRoom(ctx context.Context, req *pb.CreateRoomRe
 		if errors.Is(err, roomservice.ErrRoomAlreadyExists) {
 			return nil, status.Error(codes.AlreadyExists, "room with this code already exists")
 		}
-		log.Println(err)
-		return nil, status.Error(codes.Unknown, "unknown error")
+		slog.Error("CreateRoom", slog.String("err", err.Error()))
+		return nil, status.Error(codes.Internal, "internal error")
 	}
-	log.Println("grpc CreateRoom finished")
 	return &pb.CreateRoomResponce{}, nil
 }
 func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
@@ -80,9 +77,6 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 		return err
 	}
 	token, ok := authCtx.Value(TokenKey{}).(TokenInfo)
-	if !ok {
-		return status.Error(codes.Internal, "token key not found")
-	}
 	username := token.Username
 	exp := token.ExpirationTime
 	req, err := stream.Recv()
@@ -90,8 +84,8 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 		if err == io.EOF {
 			return nil
 		}
-		log.Println(err)
-		return status.Error(codes.Unknown, "unexpected stream break when tried to join the room")
+		slog.Error("Receiving room login creds from user", slog.String("err", err.Error()))
+		return status.Error(codes.Unknown, "unexpected stream break while trying to join the room")
 	}
 	loginMessage, ok := req.Event.(*pb.ChatRequest_LoginInfo)
 	if !ok {
@@ -113,8 +107,8 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 		if errors.Is(err, roomservice.ErrDoubleJoin) {
 			return status.Error(codes.AlreadyExists, "you already are in the room")
 		}
-		log.Println(err)
-		return status.Error(codes.Unknown, "unknown error")
+		slog.Error("joining room", slog.String("err", err.Error()))
+		return status.Error(codes.Internal, "internal error")
 
 	}
 	exitCtx, cancel := context.WithCancelCause(context.Background())
@@ -135,7 +129,7 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 					return
 				}
 				cancel(status.Error(codes.Unknown, "unknown error on getting message from user"))
-				log.Printf("Chat.Recv: %s", err)
+				slog.Error("Receiving message from user", slog.String("err", err.Error()))
 				return
 			}
 			//refreshing token
@@ -182,8 +176,8 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 	onExitFunc := func() error {
 		err = service.service.OnUserExit(username, code)
 		if err != nil {
-			log.Printf("OnUserExit: %s.", err)
-			return status.Error(codes.Unknown, "unknown error")
+			slog.Error("OnExitFunc", slog.String("err", err.Error()))
+			return status.Error(codes.Internal, "internal error")
 		}
 		err = exitCtx.Err()
 		if err != nil {
@@ -231,8 +225,8 @@ func (service *RoomService) CloseRoom(ctx context.Context, req *pb.CloseRoomRequ
 		if errors.Is(err, roomservice.ErrNotOwner) {
 			return nil, status.Error(codes.PermissionDenied, "you are not the owner")
 		}
-		log.Printf("CloseRoom: %s", err)
-		return nil, status.Error(codes.Unknown, "unknown error")
+		slog.Error("Close room error", slog.String("err", err.Error()))
+		return nil, status.Error(codes.Internal, "internal error")
 	}
 	return &pb.CloseRoomResponce{}, nil
 }

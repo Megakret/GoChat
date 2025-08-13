@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"regexp"
 
 	"github.com/Megakret/GoChat/config"
@@ -84,7 +84,7 @@ func (service *AuthService) Register(ctx context.Context, loginInfo *pb.LoginInf
 		if errors.Is(err, authservice.ErrUserAlreadyExists) {
 			return nil, status.Error(codes.AlreadyExists, "user with this username already exists")
 		}
-		log.Println(err)
+		slog.Error("Register error", slog.String("err", err.Error()))
 		return nil, status.Error(codes.Internal, "server error")
 	}
 	return &pb.RegisterResponce{}, nil
@@ -103,6 +103,7 @@ func (service *AuthService) Login(ctx context.Context, loginInfo *pb.LoginInfo) 
 		if errors.Is(err, authservice.ErrWrongPassword) {
 			return nil, status.Error(codes.PermissionDenied, "wrong password")
 		}
+		slog.Error("Login error", slog.String("err", err.Error()))
 		return nil, status.Error(codes.Internal, "server error")
 	}
 	return &pb.LoginResponce{AccessToken: tokens.AccessToken, RefreshToken: tokens.RefreshToken}, nil
@@ -119,6 +120,7 @@ func (service *AuthService) Refresh(ctx context.Context, refreshToken *pb.Refres
 		if errors.Is(err, authservice.ErrWrongTokenType) {
 			return nil, status.Error(codes.InvalidArgument, "wrong_type. you used wrong token type. Use refresh token.")
 		}
+		slog.Error("Refresh error", slog.String("err", err.Error()))
 		return nil, status.Error(codes.Internal, "internal server error")
 	}
 	return &pb.RefreshResponce{AccessToken: accessToken}, nil

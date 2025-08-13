@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
-	"log"
+	"log/slog"
+	"math/rand"
 	"strings"
 	"time"
 
@@ -42,19 +42,20 @@ func authenticate(ctx context.Context, authService *authservice.Service) (contex
 		if errors.Is(err, authservice.ErrExpiredToken) {
 			return nil, status.Error(codes.Unauthenticated, "expired token")
 		}
-		log.Println(err)
+		slog.Error("authentication", slog.String("err", err.Error()))
 		return nil, status.Error(codes.Internal, "server error")
 	}
 	username, err := jwtToken.Claims.GetSubject()
 	if err != nil {
-		log.Println(fmt.Errorf("authenticate: %w", err))
+		slog.Error("get jwt token subject", slog.String("err", err.Error()))
 		return nil, status.Error(codes.Internal, "internal error")
 	}
 	exp, err := jwtToken.Claims.GetExpirationTime()
 	if err != nil {
-		log.Println(fmt.Errorf("authenticate: %w", err))
+		slog.Error("get jwt token expiration time", slog.String("err", err.Error()))
+		return nil, status.Error(codes.Internal, "internal error")
 	}
-	log.Printf("Authenticated %s", username)
+	slog.Info("Authenticated", slog.String("username", username))
 	new_ctx := context.WithValue(ctx, TokenKey{}, TokenInfo{Username: username, ExpirationTime: exp.Time})
 	return new_ctx, nil
 }
@@ -74,12 +75,16 @@ func createAuthUnaryInterceptor(authService *authservice.Service) grpc.UnaryServ
 	}
 }
 func loggingInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-	log.Printf("Got request %s", info.FullMethod)
+	requestId := rand.Int()
+	beforeTime := time.Now()
+	slog.Info("Request", slog.String("method", info.FullMethod), slog.Int("requestId", requestId))
 	resp, err := handler(ctx, req)
+	duration := time.Since(beforeTime)
+	errString := ""
 	if err != nil {
-		log.Printf("Request %s returned error: %s", info.FullMethod, err)
-	} else {
-		log.Printf("Request %s finished with no errors", info.FullMethod)
+		errString = err.Error()
 	}
+	slog.Info("Responce", slog.String("method", info.FullMethod),
+		slog.Int("requestId", requestId), slog.Duration("timeTook", duration), slog.String("err", errString))
 	return resp, err
 }

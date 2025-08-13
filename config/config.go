@@ -1,7 +1,7 @@
 package config
 
 import (
-	"log"
+	"fmt"
 	"os"
 	"time"
 )
@@ -23,6 +23,7 @@ type Env struct {
 	RefreshExpiration time.Duration
 	TLSCredsFolder    string
 	ShutdownTimeout   time.Duration
+	LogFile           string
 }
 
 func GetConfig() *Env {
@@ -36,6 +37,7 @@ func GetConfig() *Env {
 		RefreshExpiration: loadEnvAsDuraton("RefreshExpiration", 30*24*time.Hour),
 		TLSCredsFolder:    loadEnvAsString("TLSCreds", "tls"),
 		ShutdownTimeout:   loadEnvAsDuraton("ShutdownTimeout", 5*time.Second),
+		LogFile:           loadEnvAsString("LogFile", "server.log"),
 	}
 }
 func loadMode(name string, defaultValue Mode) Mode {
@@ -59,7 +61,7 @@ func loadEnvAsDuraton(name string, defaultValue time.Duration) time.Duration {
 	}
 	duration, err := time.ParseDuration(value)
 	if err != nil {
-		log.Fatal(err)
+		panic(err)
 	}
 	return duration
 }
@@ -67,7 +69,7 @@ func loadEnvAsString(name string, defaultValue string) string {
 	value, ok := os.LookupEnv(name)
 	if !ok {
 		if defaultValue == "" {
-			log.Fatalf("%s not found in .env", name)
+			panic(fmt.Sprintf("%s not found in .env", name))
 		}
 		return defaultValue
 	}
