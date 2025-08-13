@@ -74,6 +74,9 @@ func createAuthUnaryInterceptor(authService *authservice.Service) grpc.UnaryServ
 		return m, err
 	}
 }
+
+const TimeTookKey = "timeTook"
+
 func loggingInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 	requestId := rand.Int()
 	beforeTime := time.Now()
@@ -85,6 +88,6 @@ func loggingInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo
 		errString = err.Error()
 	}
 	slog.Info("Responce", slog.String("method", info.FullMethod),
-		slog.Int("requestId", requestId), slog.Duration("timeTook", duration), slog.String("err", errString))
+		slog.Int("requestId", requestId), slog.Duration(TimeTookKey, duration), slog.String("err", errString))
 	return resp, err
 }

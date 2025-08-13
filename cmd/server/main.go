@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log/slog"
 	"net"
 	"os"
@@ -20,6 +21,13 @@ func generateTlSCreds(cfg *config.Env) (credentials.TransportCredentials, error)
 	keyFile := filepath.Join(cfg.TLSCredsFolder, "server.key")
 	return credentials.NewServerTLSFromFile(certFile, keyFile)
 }
+func formatTime(groups []string, a slog.Attr) slog.Attr {
+	if a.Key == app.TimeTookKey {
+		tookTime := a.Value.Duration()
+		return slog.Attr{Key: a.Key, Value: slog.StringValue(fmt.Sprintf("%fs", tookTime.Seconds()))}
+	}
+	return a
+}
 func main() {
 	godotenv.Load()
 	cfg := config.GetConfig()
@@ -27,12 +35,15 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	//logging
 	logFile, err := os.OpenFile(cfg.LogFile, os.O_APPEND|os.O_RDWR, 0660)
 	if err != nil {
 		panic(err)
 	}
-	slog.SetDefault(slog.New(slog.NewJSONHandler(logFile, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	slog.SetDefault(slog.New(slog.NewJSONHandler(logFile,
+		&slog.HandlerOptions{
+			Level:       slog.LevelInfo,
+			ReplaceAttr: formatTime,
+		})))
 	lis, err := net.Listen("tcp", cfg.IP+":"+cfg.Port)
 	if err != nil {
 		panic(err)

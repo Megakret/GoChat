@@ -36,7 +36,7 @@ func InitServer(cfg *config.Env, creds credentials.TransportCredentials) *grpc.S
 	dbPool := db.InitDb(cfg)
 	authService := authservice.NewService(authservice.NewPostgresRepo(dbPool), cfg)
 	grpcService := &AuthService{dbPool: dbPool, service: authService}
-	opts := []grpc.ServerOption{grpc.UnaryInterceptor(createAuthUnaryInterceptor(authService))}
+	opts := []grpc.ServerOption{grpc.ChainUnaryInterceptor(loggingInterceptor, createAuthUnaryInterceptor(authService))}
 	if creds != nil {
 		opts = append(opts, grpc.Creds(creds))
 	}
