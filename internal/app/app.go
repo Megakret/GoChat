@@ -115,10 +115,10 @@ func (service *AuthService) Refresh(ctx context.Context, refreshToken *pb.Refres
 			return nil, status.Error(codes.ResourceExhausted, "expired. your refresh token has expired. Log in again.")
 		}
 		if errors.Is(err, authservice.ErrFakeToken) {
-			return nil, status.Error(codes.InvalidArgument, "fake. your token is fake")
+			return nil, status.Error(codes.InvalidArgument, "your token is fake")
 		}
 		if errors.Is(err, authservice.ErrWrongTokenType) {
-			return nil, status.Error(codes.InvalidArgument, "wrong_type. you used wrong token type. Use refresh token.")
+			return nil, status.Error(codes.InvalidArgument, "You used wrong token type. Use refresh token.")
 		}
 		slog.Error("Refresh error", slog.String("err", err.Error()))
 		return nil, status.Error(codes.Internal, "internal server error")
