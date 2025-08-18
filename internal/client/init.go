@@ -145,7 +145,8 @@ func Init() {
 	loginState := &LoginState{Machine: m, Client: authClient}
 	createRoomState := &CreateRoomState{Machine: m, Client: roomClient}
 	joinRoomState := &JoinRoomState{Machine: m, Client: roomClient, AuthClient: authClient, AuthInterceptor: authInterceptor}
-	roomMenuState := &RoomMenuState{Machine: m, CreateState: createRoomState, JoinState: joinRoomState}
+	closeRoomState := &CloseRoomState{Machine: m, Client: roomClient}
+	roomMenuState := &RoomMenuState{Machine: m, CreateState: createRoomState, JoinState: joinRoomState, CloseState: closeRoomState}
 	mainState := &MainMenuState{Machine: m, Login: loginState, Register: registerState, RoomState: roomMenuState}
 	m.CurState = &StateNode{State: mainState, PrevState: &StateNode{State: &ExitState{}}}
 	for {

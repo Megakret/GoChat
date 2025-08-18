@@ -1,11 +1,13 @@
 package client
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"math/rand"
+	"os"
 	"strconv"
 	"strings"
 	"syscall"
@@ -28,6 +30,7 @@ type RoomMenuState struct {
 }
 
 func (state *RoomMenuState) OnState() error {
+	defer fmt.Println()
 	for {
 		fmt.Println("[1]. Create room\n[2]. Join room\n[3]. Close room")
 		fmt.Print("Select the option by typing a number: ")
@@ -123,7 +126,6 @@ func (state *CreateRoomState) OnState() error {
 			continue
 		}
 		fmt.Printf("You created a room with code %s\n", code)
-		UserRooms = append(UserRooms, Room{code})
 		state.Machine.PrevState()
 		return nil
 	}
@@ -200,25 +202,161 @@ func (state *JoinRoomState) OnState() error {
 			}
 		}
 	}
-	chatState := &ChatState{machine: state.Machine, stream: chatStream}
+	chatState := &ChatState{Machine: state.Machine, Stream: chatStream}
+	fmt.Println()
 	state.Machine.NextState(chatState)
 	return nil
 }
 
 type ChatState struct {
-	machine *StateMachine
-	stream  ChatStream
+	Machine *StateMachine
+	Stream  ChatStream
 }
 
+func (state *ChatState) MessageSender(ctx context.Context, quitChan chan<- error) {
+	sendErr := func(err error) {
+		select {
+		case <-ctx.Done():
+		case quitChan <- err:
+		}
+	}
+	scanner := bufio.NewScanner(os.Stdin)
+	defer close(quitChan)
+	for {
+		ok := scanner.Scan()
+		if !ok {
+			sendErr(nil)
+			return
+		}
+		msg := scanner.Text()
+		err := scanner.Err()
+		if err != nil {
+			sendErr(err)
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+		req := &pb.ChatRequest{Event: &pb.ChatRequest_Message{
+			Message: &pb.ChatMessage{Message: msg},
+		}}
+		err = state.Stream.Send(req)
+		if err != nil {
+			sendErr(err)
+			return
+		}
+	}
+}
+
+const roomClosedStatus = "room closed"
+
 func (state *ChatState) OnState() error {
-	return ErrExit
+	ctx, close := context.WithCancel(context.Background())
+	defer func() {
+		close()
+		//back to room menu
+		state.Machine.PrevState()
+		state.Machine.PrevState()
+		state.Stream.CloseSend()
+		fmt.Println()
+	}()
+	quitChan := make(chan error)
+	fmt.Print("Enter your message: ")
+	go state.MessageSender(ctx, quitChan)
+	go func() {
+		err := <-quitChan
+		if err != nil {
+			fmt.Println(err)
+		}
+		state.Stream.CloseSend()
+	}()
+	for {
+		resp, err := state.Stream.Recv()
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			if errors.Is(err, ExitChatErr) {
+				return nil
+			}
+			if errors.Is(err, UnexpectedExitChat) {
+				fmt.Println(err)
+				return nil
+			}
+			statusErr, ok := status.FromError(err)
+			if !ok {
+				panic("Failed to convert chat recv err to status")
+			}
+			if statusErr.Code() == codes.Canceled && statusErr.Message() == roomClosedStatus {
+				fmt.Println("\nRoom shutdown")
+				return nil
+			}
+			return err
+		}
+		//expired type has been already handled in the Recv
+		switch resp.Event.(type) {
+		case *pb.ChatResponce_Message:
+			msg := resp.Event.(*pb.ChatResponce_Message).Message
+			fmt.Printf("\n[%s] %s\n", msg.Sender, msg.Message)
+			fmt.Print("Enter your message: ")
+		}
+	}
 }
 
 type CloseRoomState struct {
-	machine *StateMachine
-	client  pb.RoomServiceClient
+	Machine *StateMachine
+	Client  pb.RoomServiceClient
 }
 
 func (state *CloseRoomState) OnState() error {
+	scanner := bufio.NewScanner(os.Stdin)
+	fmt.Println("Choose room to close by code: ")
+	ok := scanner.Scan()
+	defer func() {
+		state.Machine.PrevState()
+		fmt.Println()
+	}()
+	if !ok {
+		state.Machine.PrevState()
+		return nil
+	}
+	s := scanner.Text()
+	err := scanner.Err()
+	if err != nil {
+		fmt.Println(err)
+		state.Machine.PrevState()
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), RequestTimeout)
+	_, err = state.Client.CloseRoom(ctx, &pb.CloseRoomRequest{Code: s})
+	cancel()
+	if err != nil {
+		statusErr, ok := status.FromError(err)
+		if !ok {
+			if errors.Is(err, AuthError) {
+				state.Machine.PrevState()
+				return nil
+			}
+			panic("Failed to convert err to status error in CloseRoom")
+		}
+		ok = handleGrpcError(statusErr)
+		if ok {
+			return nil
+		}
+		switch statusErr.Code() {
+		case codes.NotFound:
+			fmt.Println("No room found with given code")
+			return nil
+		case codes.PermissionDenied:
+			fmt.Println("You are not the owner of this room")
+			return nil
+		default:
+			fmt.Printf("Cant handle this error: %s", err)
+			return nil
+		}
+	}
+	fmt.Println()
 	return nil
 }

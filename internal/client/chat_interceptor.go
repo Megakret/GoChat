@@ -18,6 +18,7 @@ type ChatStream struct {
 }
 
 var ExitChatErr = errors.New("You must exit chat")
+var UnexpectedExitChat = errors.New("Unexpected error. Must exit the chat")
 
 // authInterceptor is for handling auth error on stream startup
 func CreateChatInterceptor(client pb.RoomServiceClient, authInterceptor *AuthInterceptor, authClient pb.AuthorizationClient, req *pb.ChatRequest) (ChatStream, error) {
@@ -62,14 +63,13 @@ func (stream ChatStream) Recv() (*pb.ChatResponce, error) {
 				fmt.Println("Log in again")
 				return nil, ExitChatErr
 			default:
-				fmt.Println(err)
-				return nil, fmt.Errorf("grpc error: %w. Exit: %w", err, ErrExit)
+				return nil, fmt.Errorf("grpc error: %w. Exit: %w", err, UnexpectedExitChat)
 			}
 		}
 		AccessToken = newToken.AccessToken
 		err = stream.stream.Send(&pb.ChatRequest{Event: &pb.ChatRequest_Token{Token: &pb.AccessToken{Token: AccessToken}}})
 		if err != nil {
-			return nil, fmt.Errorf("grpc error: %w. Exit: %w", err, ErrExit)
+			return nil, fmt.Errorf("grpc error: %w. Exit: %w", err, UnexpectedExitChat)
 		}
 	}
 	return resp, nil

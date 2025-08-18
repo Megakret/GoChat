@@ -18,10 +18,10 @@ var (
 	AccessToken  string
 	RefreshToken string
 	Username     string
-	UserRooms    []Room
 )
 
 func typeCredentials() (string, string, error) {
+	defer fmt.Println()
 	fmt.Print("Type your cool username: ")
 	var username string
 	_, err := fmt.Scanln(&username)
@@ -43,6 +43,7 @@ type RegisterState struct {
 }
 
 func (state *RegisterState) OnState() error {
+	defer fmt.Println()
 	for {
 		username, password, err := typeCredentials()
 		if err == io.EOF {
@@ -80,6 +81,7 @@ type LoginState struct {
 }
 
 func (state *LoginState) OnState() error {
+	defer fmt.Println()
 	for {
 		username, password, err := typeCredentials()
 		if err == io.EOF {
