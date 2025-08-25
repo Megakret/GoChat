@@ -1,9 +1,11 @@
 package client
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"time"
 
@@ -17,13 +19,14 @@ import (
 const MinOption = 1
 
 const MainMenuMaxOption = 3
-const RequestTimeout = 10 * time.Second
+const RequestTimeout = 3 * time.Second
 const DefaultCodeLen = 6
 const address = "localhost:8080"
 const certFile = "tls/ca.crt"
 
 var ErrExit = errors.New("state requested for exit")
 var AuthError = errors.New("authorization error")
+var Scanner = NewLineScanner()
 
 // This function handles common grpc errors. Returns true if errors can be handled here
 func handleGrpcError(statusErr *status.Status) bool {
@@ -96,7 +99,9 @@ func (state *MainMenuState) OnState() error {
 	var s string
 	for {
 		fmt.Print("Select the option by typing a number: ")
-		_, err := fmt.Scanln(&s)
+		msg := <-Scanner.InputChan
+		err := msg.err
+		s = msg.msg
 		if err == io.EOF {
 			state.Machine.PrevState()
 			return nil
@@ -108,7 +113,6 @@ func (state *MainMenuState) OnState() error {
 		if err == nil {
 			break
 		} else {
-
 			fmt.Println("Type a number that corresponds to the option")
 		}
 	}
@@ -123,6 +127,38 @@ func (state *MainMenuState) OnState() error {
 
 	return nil
 }
+
+type InputMsg struct {
+	msg string
+	err error
+}
+type LineScanner struct {
+	InputChan chan InputMsg
+}
+
+func NewLineScanner() LineScanner {
+	wrap := LineScanner{make(chan InputMsg)}
+	scanner := bufio.NewScanner(os.Stdin)
+	go func() {
+		for {
+			ok := scanner.Scan()
+			if !ok {
+				err := scanner.Err()
+				if err != nil {
+					wrap.InputChan <- InputMsg{"", err}
+				} else {
+					wrap.InputChan <- InputMsg{"", io.EOF}
+				}
+				scanner = bufio.NewScanner(os.Stdin)
+				continue
+			}
+			text := scanner.Text()
+			wrap.InputChan <- InputMsg{text, nil}
+		}
+	}()
+	return wrap
+}
+
 func Init() {
 	m := &StateMachine{}
 	tlsCredentials, err := credentials.NewClientTLSFromFile(certFile, "")
@@ -154,6 +190,9 @@ func Init() {
 		if errors.Is(err, ErrExit) {
 			fmt.Println("\nApp closed")
 			return
+		}
+		if err != nil {
+			fmt.Println(err)
 		}
 	}
 }

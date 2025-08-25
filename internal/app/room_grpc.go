@@ -134,12 +134,14 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 			}
 			//refreshing token
 			if newToken, ok := msg.Event.(*pb.ChatRequest_Token); ok {
+				slog.Debug("Received new access token", slog.String("username", username))
 				authMetadata := metadata.New(map[string]string{
 					authMetadataKey: newToken.Token.Token,
 				})
 				authCtx, err := authenticate(metadata.NewIncomingContext(context.Background(), authMetadata), service.authService)
 				if err != nil {
 					cancel(err)
+					return
 				}
 				tokenInfo := authCtx.Value(TokenKey{}).(TokenInfo)
 				exp = tokenInfo.ExpirationTime
@@ -150,9 +152,13 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 					cancel(status.Error(codes.InvalidArgument, "double token send"))
 					return
 				}
+				time.AfterFunc(time.Until(exp), func() {
+					chatStream.broadcast <- &pb.ChatResponce{Event: &pb.ChatResponce_Expired{}}
+				})
 			}
 			//token expired, dropping message and asking user for a refresh
 			if time.Now().After(exp) {
+				slog.Debug("Token expired when chatting.", slog.String("username", username))
 				stream.Send(&pb.ChatResponce{Event: &pb.ChatResponce_Expired{}})
 				continue
 			}
@@ -179,8 +185,9 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 			slog.Error("OnExitFunc", slog.String("err", err.Error()))
 			return status.Error(codes.Internal, "internal error")
 		}
-		err = exitCtx.Err()
-		if err != nil {
+		err = context.Cause(exitCtx)
+		if err != nil && err != exitCtx.Err() {
+			slog.Error("OnExitFunc", "err", err.Error())
 			return err
 		}
 		return nil
@@ -204,6 +211,7 @@ func (service *RoomService) Chat(stream pb.RoomService_ChatServer) error {
 			case *pb.ChatResponce_Expired:
 				stream.Send(&pb.ChatResponce{Event: msg.Event})
 				//waiting for a new token
+				slog.Debug("Waiting for a new token")
 				newToken := <-newTokenChan
 				username = newToken.Username
 				exp = newToken.ExpirationTime

@@ -22,24 +22,63 @@ var UnexpectedExitChat = errors.New("Unexpected error. Must exit the chat")
 
 // authInterceptor is for handling auth error on stream startup
 func CreateChatInterceptor(client pb.RoomServiceClient, authInterceptor *AuthInterceptor, authClient pb.AuthorizationClient, req *pb.ChatRequest) (ChatStream, error) {
+	fail := func(err error) error {
+		return fmt.Errorf("CreateChatInterceptor: %w", err)
+	}
 	ctx := metadata.NewOutgoingContext(context.Background(), metadata.New(map[string]string{"authorization": AccessToken}))
 	stream, err := client.Chat(ctx)
 	if err != nil {
-		stream.CloseSend()
-		return ChatStream{}, err
+		return ChatStream{}, fail(err)
 	}
 	err = stream.Send(req)
+	if err != nil && err != io.EOF {
+		stream.CloseSend()
+		return ChatStream{}, fail(err)
+	}
+	//dropping first message. Will create specific message type for successful join
+	_, err = stream.Recv()
 	if err != nil {
-		if err == io.EOF {
-			_, err = stream.Recv()
+		statusErr, ok := status.FromError(err)
+		if !ok {
+			panic("CreateChatInterceptor: failed to convert err to status")
+		}
+		if statusErr.Code() == codes.Unauthenticated {
 			err = authInterceptor.HandleAuthError(ctx, err)
 			if err != nil {
-				stream.CloseSend()
 				return ChatStream{}, err
 			}
+			ctx := metadata.NewOutgoingContext(context.Background(), metadata.New(map[string]string{"authorization": AccessToken}))
+			stream, err = client.Chat(ctx)
+			if err != nil {
+				return ChatStream{}, fail(err)
+			}
+			err = stream.Send(req)
+			if err != nil && err != io.EOF {
+				stream.CloseSend()
+				return ChatStream{}, fail(err)
+			}
+			_, err = stream.Recv()
+			statusErr, ok = status.FromError(err)
+			if !ok {
+				panic("CreateChatInterceptor: failed to convert err to status when retrying request")
+			}
 		}
-		stream.CloseSend()
-		return ChatStream{}, err
+		ok = handleGrpcError(statusErr)
+		if !ok {
+			switch statusErr.Code() {
+			case codes.NotFound:
+				return ChatStream{}, errors.New("Room with this code doesnt exist")
+			case codes.PermissionDenied:
+				return ChatStream{}, errors.New("You entered wrong password")
+			case codes.ResourceExhausted:
+				return ChatStream{}, errors.New("Room is full")
+			//This error is unlikely to happen but still i will handle it
+			case codes.AlreadyExists:
+				return ChatStream{}, errors.New("You already joined this room")
+			default:
+				return ChatStream{}, fmt.Errorf("CreateChatInterceptor: %w\n", err)
+			}
+		}
 	}
 	return ChatStream{stream: stream, authClient: authClient}, nil
 }

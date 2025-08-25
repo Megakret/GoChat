@@ -1,19 +1,15 @@
 package client
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"math/rand"
-	"os"
 	"strconv"
 	"strings"
-	"syscall"
 
 	pb "github.com/Megakret/GoChat/pkg/protos"
-	"golang.org/x/term"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -34,8 +30,9 @@ func (state *RoomMenuState) OnState() error {
 	for {
 		fmt.Println("[1]. Create room\n[2]. Join room\n[3]. Close room")
 		fmt.Print("Select the option by typing a number: ")
-		var s string
-		_, err := fmt.Scanln(&s)
+		msg := <-Scanner.InputChan
+		s := msg.msg
+		err := msg.err
 		if err == io.EOF {
 			state.Machine.PrevState()
 			return nil
@@ -78,57 +75,71 @@ func RandomString(length int) string {
 	return b.String()
 }
 func (state *CreateRoomState) OnState() error {
-	for {
-		fmt.Print("Enter room code(leave blank for random): ")
-		var s string
-		_, err := fmt.Scanln(&s)
-		if err == io.EOF {
-			state.Machine.PrevState()
-			return nil
-		}
-		if s == "" {
-			s = RandomString(DefaultCodeLen)
-		}
-		code := s
-		fmt.Print("Enter password of the room (you can leave it blank): ")
-		password, _ := term.ReadPassword(syscall.Stdin)
-		fmt.Print("\nEnter user limit for your room: ")
-		_, err = fmt.Scanln(&s)
-		if err == io.EOF {
-			state.Machine.PrevState()
-			return nil
-		}
-		limit, err := strconv.ParseInt(s, 10, 32)
-		if err != nil {
-			fmt.Println("You must enter a number")
-			continue
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), RequestTimeout)
-		_, err = state.Client.CreateRoom(ctx, &pb.CreateRoomRequest{Code: code, Password: string(password), MaxUsers: int32(limit)})
-		cancel()
-		if err != nil {
-			statusErr, ok := status.FromError(err)
-			if !ok {
-				if errors.Is(err, AuthError) {
-					continue
-				}
-				panic("CreateRoomState failed to convert err to status")
-			}
-			ok = handleGrpcError(statusErr)
-			if ok {
-				continue
-			}
-			if statusErr.Code() == codes.AlreadyExists {
-				fmt.Println("Room with this code already exists")
-				continue
-			}
-			fmt.Println(err)
-			continue
-		}
-		fmt.Printf("You created a room with code %s\n", code)
+	fmt.Print("Enter room code(leave blank for random): ")
+	msg := <-Scanner.InputChan
+	s := msg.msg
+	err := msg.err
+	if err == io.EOF {
 		state.Machine.PrevState()
 		return nil
 	}
+	if s == "" {
+		s = RandomString(DefaultCodeLen)
+	}
+	code := s
+	fmt.Print("Enter password of the room (you can leave it blank): ")
+	msg = <-Scanner.InputChan
+	password := msg.msg
+	if msg.err != nil {
+		if msg.err == io.EOF {
+			state.Machine.PrevState()
+			return nil
+		}
+		fmt.Println(err)
+		return nil
+	}
+	fmt.Print("\nEnter user limit for your room: ")
+	msg = <-Scanner.InputChan
+	s = msg.msg
+	if msg.err != nil {
+		if err == io.EOF {
+			state.Machine.PrevState()
+			return nil
+		}
+		fmt.Println(err)
+		return nil
+	}
+
+	limit, err := strconv.ParseInt(s, 10, 32)
+	if err != nil {
+		fmt.Println("You must enter a number")
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), RequestTimeout)
+	_, err = state.Client.CreateRoom(ctx, &pb.CreateRoomRequest{Code: code, Password: string(password), MaxUsers: int32(limit)})
+	cancel()
+	if err != nil {
+		statusErr, ok := status.FromError(err)
+		if !ok {
+			if errors.Is(err, AuthError) {
+				return nil
+			}
+			panic("CreateRoomState failed to convert err to status")
+		}
+		ok = handleGrpcError(statusErr)
+		if ok {
+			return nil
+		}
+		if statusErr.Code() == codes.AlreadyExists {
+			fmt.Println("Room with this code already exists")
+			return nil
+		}
+		fmt.Println(err)
+		return nil
+	}
+	state.Machine.PrevState()
+	fmt.Printf("You created a room with code %s\n", code)
+	return nil
 }
 
 type JoinRoomState struct {
@@ -142,65 +153,30 @@ func (state *JoinRoomState) OnState() error {
 	//Definitely unknown error or auth error if stream startup has failed
 
 	fmt.Print("Enter room code: ")
-	var code string
-	_, err := fmt.Scanln(&code)
+	msg := <-Scanner.InputChan
+	code := msg.msg
+	err := msg.err
 	if err == io.EOF {
 		state.Machine.PrevState()
 		return nil
 	}
 	fmt.Print("Enter the password(you can leave it blank): ")
-	password, err := term.ReadPassword(syscall.Stdin)
+	msg = <-Scanner.InputChan
+	password := msg.msg
+	err = msg.err
 	if err != nil {
+		if err != io.EOF {
+			fmt.Println(err)
+		}
 		state.Machine.PrevState()
-		fmt.Println(err)
+
 		return nil
 	}
 	joinRequest := &pb.ChatRequest{Event: &pb.ChatRequest_LoginInfo{LoginInfo: &pb.RoomLogin{Code: code, Password: string(password)}}}
 	chatStream, err := CreateChatInterceptor(state.Client, state.AuthInterceptor, state.AuthClient, joinRequest)
-	fail := func() {
-		chatStream.CloseSend()
-		state.Machine.PrevState()
-	}
 	if err != nil {
 		fmt.Println(err)
 		return nil
-	}
-	//dropping first message for now. Later i will add specific message for successful join
-	_, err = chatStream.Recv()
-	if err != nil {
-		statusErr, ok := status.FromError(err)
-		if !ok {
-			if errors.Is(err, AuthError) {
-				fail()
-				return nil
-			}
-		}
-		ok = handleGrpcError(statusErr)
-		if !ok {
-			switch statusErr.Code() {
-			case codes.NotFound:
-				fmt.Println("Room with this code doesnt exist")
-				fail()
-				return nil
-			case codes.PermissionDenied:
-				fmt.Println("You entered wrong password")
-				fail()
-				return nil
-			case codes.ResourceExhausted:
-				fmt.Println("Room is full")
-				fail()
-				return nil
-			//This error is unlikely to happen but still i will handle it
-			case codes.AlreadyExists:
-				fmt.Println("You already joined this room")
-				fail()
-				return nil
-			default:
-				fmt.Println(err)
-				fail()
-				return nil
-			}
-		}
 	}
 	chatState := &ChatState{Machine: state.Machine, Stream: chatStream}
 	fmt.Println()
@@ -220,17 +196,20 @@ func (state *ChatState) MessageSender(ctx context.Context, quitChan chan<- error
 		case quitChan <- err:
 		}
 	}
-	scanner := bufio.NewScanner(os.Stdin)
 	defer close(quitChan)
 	for {
-		ok := scanner.Scan()
-		if !ok {
-			sendErr(nil)
-			return
+		var inputMsg InputMsg
+		select {
+		case inputMsg = <-Scanner.InputChan:
+		case <-ctx.Done():
 		}
-		msg := scanner.Text()
-		err := scanner.Err()
+		msg := inputMsg.msg
+		err := inputMsg.err
 		if err != nil {
+			if err == io.EOF {
+				sendErr(nil)
+				return
+			}
 			sendErr(err)
 			return
 		}
@@ -311,21 +290,19 @@ type CloseRoomState struct {
 }
 
 func (state *CloseRoomState) OnState() error {
-	scanner := bufio.NewScanner(os.Stdin)
 	fmt.Println("Choose room to close by code: ")
-	ok := scanner.Scan()
 	defer func() {
 		state.Machine.PrevState()
 		fmt.Println()
 	}()
-	if !ok {
-		state.Machine.PrevState()
-		return nil
-	}
-	s := scanner.Text()
-	err := scanner.Err()
+	msg := <-Scanner.InputChan
+	s := msg.msg
+	err := msg.err
+
 	if err != nil {
-		fmt.Println(err)
+		if err != io.EOF {
+			fmt.Println(err)
+		}
 		state.Machine.PrevState()
 		return nil
 	}
