@@ -31,11 +31,11 @@ func formatTime(groups []string, a slog.Attr) slog.Attr {
 func main() {
 	godotenv.Load()
 	cfg := config.GetConfig()
-	tlsCreds, err := generateTlSCreds(cfg)
-	if err != nil {
-		panic(err)
-	}
-	logFile, err := os.OpenFile(cfg.LogFile, os.O_APPEND|os.O_RDWR, 0660)
+//	tlsCreds, err := generateTlSCreds(cfg)
+//	if err != nil {
+//		panic(err)
+//	}
+	logFile, err := os.OpenFile(cfg.LogFile, os.O_APPEND|os.O_RDWR|os.O_CREATE, 0660)
 	if err != nil {
 		panic(err)
 	}
@@ -44,11 +44,11 @@ func main() {
 			Level:       slog.LevelInfo,
 			ReplaceAttr: formatTime,
 		})))
-	lis, err := net.Listen("tcp", cfg.IP+":"+cfg.Port)
+	lis, err := net.Listen("tcp", ":"+cfg.Port)
 	if err != nil {
 		panic(err)
 	}
-
+	var tlsCreds credentials.TransportCredentials = nil
 	server := app.InitServer(cfg, tlsCreds)
 	go func() {
 		err := server.Serve(lis)

@@ -12,7 +12,8 @@ import (
 	pb "github.com/Megakret/GoChat/pkg/protos"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
+	//"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -161,18 +162,18 @@ func NewLineScanner() LineScanner {
 
 func Init() {
 	m := &StateMachine{}
-	tlsCredentials, err := credentials.NewClientTLSFromFile(certFile, "")
-	if err != nil {
-		panic(err)
-	}
-	authClientIface, err := grpc.NewClient(address, grpc.WithTransportCredentials(tlsCredentials))
+//	tlsCredentials, err := credentials.NewClientTLSFromFile(certFile, "")
+//	if err != nil {
+//		panic(err)
+//	}
+	authClientIface, err := grpc.NewClient(address, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		panic(err)
 	}
 
 	authClient := pb.NewAuthorizationClient(authClientIface)
 	authInterceptor := &AuthInterceptor{authClient}
-	roomClientIface, err := grpc.NewClient(address, grpc.WithTransportCredentials(tlsCredentials), grpc.WithUnaryInterceptor(authInterceptor.unaryAuthInterceptor))
+	roomClientIface, err := grpc.NewClient(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithUnaryInterceptor(authInterceptor.unaryAuthInterceptor))
 	if err != nil {
 		panic(err)
 	}
